@@ -88,6 +88,12 @@ demanda → feature-loop (PO):      história + aceite + mockup UX  →  CHG "pr
 Se a análise de impacto da builder revelar lacuna de produto, o card volta pro refinamento — é o
 mecanismo funcionando, não falha.
 
+**Modo PO independente:** quando as ideias chegam mais rápido que o tempo, despeje-as no inbox do
+`backlog.md` e mande a `feature-loop` **triar o inbox em lote** (refino assíncrono): ela refina tudo
+com as decisões de produto como *recomendações pendentes de aprovação* (`aguardando revisão`), você
+aprova em batch quando quiser, e puxa cards `pronta para desenvolvimento` conforme o tempo aparece.
+Prompts no [`KICKOFF.md`](./KICKOFF.md), seção "Modo PO independente".
+
 ## Estrutura do repo
 
 ```

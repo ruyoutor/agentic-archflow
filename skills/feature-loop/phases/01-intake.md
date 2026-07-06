@@ -57,10 +57,30 @@ desta fase é um `CHG-NNN` que uma builder consegue pegar e responder sozinha "o
 10. **Escrever o `CHG-NNN`** a partir do template, criar/atualizar o `backlog.md` (status
     `em refinamento`), apresentar, **pausar**.
 
+## Modo lote (refino assíncrono — o PO trabalha o inbox sozinho)
+
+Disparo: o usuário pede pra **triar o inbox em lote** (ou "refino assíncrono"). O objetivo é
+transformar um inbox cheio de ideias cruas em histórias revisáveis **sem bloquear em cada uma** —
+o usuário decide depois, em batch. Diferenças em relação ao modo padrão:
+
+- **Processe item a item do inbox, sem pausar entre itens.** Os passos 1–7 e 9–10 valem iguais.
+- **Passo 8 muda: recomendar sozinho, decidir nunca.** Pra cada ambiguidade de produto, em vez de
+  deliberar no chat, registre no log de decisões as opções, os trade-offs e a **sua recomendação**,
+  com aprovação marcada `recomendação pendente de aprovação`. A decisão continua do usuário — só que
+  assíncrona (ver `phases/02-ready.md`). Ambiguidade técnica segue igual: listada na 5b pra builder.
+- **Status final de cada item: `aguardando revisão`** (não `pronta para desenvolvimento` — sem
+  aprovação humana não há DoR fechada).
+- **Mockup de UX roda normalmente** (passo 9) — é product-side e revisável junto com a história.
+- **Questione os cards parados.** Ao passar pelo inbox/board, item antigo merece "isso ainda vale?"
+  — registre a data do refino no CHG; história envelhece quando o produto anda.
+- **Feche o lote com um resumo:** N histórias refinadas, e por história as decisões pendentes de
+  aprovação — é o que o usuário vai revisar em batch.
+
 ## Saída
 
 - `docs/changes/CHG-NNN-<slug>.md` com seções 1–5 preenchidas (+ mockup, quando houver UI).
 - `docs/changes/backlog.md` atualizado.
+- No modo lote: um CHG por item do inbox, todos `aguardando revisão`, + o resumo do lote.
 
 ## Regras
 

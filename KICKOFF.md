@@ -112,6 +112,28 @@ demanda → feature-loop (PO):     história + aceite + mockup UX → CHG "pront
 > Tenho uma demanda nova no `<projeto>`. Vamos conduzir pela skill `feature-loop`, começando pela
 > triagem. A demanda é: `<descreva>`.
 
+### Modo PO independente (ideias > tempo — o board como pulmão)
+
+Quando as ideias chegam mais rápido que o tempo de atacá-las, o PO trabalha o inbox sozinho e você
+decide em batch. Três momentos, cada um no seu ritmo:
+
+**Despejar ideias** (a qualquer momento, sem cerimônia — ou edite o `backlog.md` na mão):
+> feature-loop: registra estas demandas no inbox, **sem triar**: `<uma linha por ideia, na voz crua>`.
+
+**Refinar em lote** (o PO refina tudo sem bloquear em você):
+> Vamos **triar o inbox em lote** (refino assíncrono) pela `feature-loop`.
+
+Cada item vira uma história completa com mockup (quando tem UI) e as decisões de produto registradas
+como **recomendação pendente de aprovação** — status `aguardando revisão`. O PO recomenda sozinho,
+mas **nunca decide sozinho**.
+
+**Aprovar em batch** (quando você quiser — leia os CHGs ou edite direto; o disco é a fonte da verdade):
+> Revisei. Aprova `CHG-00X` e `CHG-00Y`; na `CHG-00Z`, discorda da recomendação D2 — vamos deliberar.
+
+Aprovada → `pronta para desenvolvimento` → fica no board até você **puxar** (prompt de handoff
+abaixo), na ordem que quiser. Card parado envelhece: na triagem seguinte o PO pergunta "isso ainda
+vale?".
+
 **Prompt de handoff (quando o CHG estiver `pronta para desenvolvimento` — a fase 2 entrega pronto):**
 > Vamos trabalhar a fatia `docs/changes/CHG-NNN-<slug>.md` pela skill `<ddd-architect|ui-architect>`
 > em **modo evolução**. Comece pela análise de impacto (E1) e pare no checkpoint pra eu revisar.

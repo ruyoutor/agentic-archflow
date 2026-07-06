@@ -20,6 +20,21 @@ Confira contra o `CHG-NNN` em disco (o usuário pode tê-lo editado — o disco 
 Item faltando → volte à fase 1 e feche-o. Não empurre história incompleta pra frente — o retorno do
 card depois custa mais que fechar agora.
 
+## Aprovação assíncrona (histórias `aguardando revisão`, vindas do modo lote)
+
+História refinada em lote carrega decisões `recomendação pendente de aprovação` — e **decisão
+pendente bloqueia o handoff**. A aprovação é do usuário, quando ele quiser:
+
+1. Ele lê o CHG (ou **edita direto** — o disco é a fonte da verdade) e diz "aprova CHG-NNN"
+   (ou aprova vários de uma vez).
+2. Ao aprovar: marque cada decisão como `aprovada pelo usuário em {{data}}`; se ele editou/mudou
+   algo, incorpore antes. Se ele **rejeitar** uma recomendação, delibere aquela dúvida no chat
+   (modo padrão) e registre a decisão dele.
+3. Com todas as decisões aprovadas, rode a DoR acima e siga pro handoff normalmente.
+
+Aprovar em lote é revisão de verdade, não carimbo — apresente por história o resumo das decisões
+recomendadas antes de o usuário bater o martelo.
+
 ## Handoff
 
 1. **Mudar a raia.** Status do CHG e do `backlog.md` → `pronta para desenvolvimento`.
