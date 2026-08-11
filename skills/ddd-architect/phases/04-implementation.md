@@ -28,15 +28,47 @@ Leia `templates/stacks/<stack>.md` uma vez no início da fase 4. Esse arquivo de
 
 `<stack>` default é `go`. Se o usuário especificou override, use-o. Se `templates/stacks/<stack>.md` não existir, **pare** e peça ao usuário as convenções; escreva o arquivo de stack antes de continuar.
 
-## Protocolo de divergência (4.1, 4.2)
+## Protocolo do contrato de convergência (4.1, 4.2)
 
-Quando os tracks paralelos de teste ∥ código produzem mismatches (teste referencia método/tipo que o código não gerou):
+Os dois agents convergem pelos **contratos compartilhados** (tático + `contracts.go`: signatures,
+types, errors, eventos). O arranjo só entrega valor enquanto **o contrato é um só e a cegueira é
+real** — as regras abaixo protegem isso.
 
-1. **Mostre o diff** ao usuário — liste cada mismatch (teste espera `X.Y(...)`, código provê `X.Z(...)`).
-2. **Recomende** ajustar o código para casar com o teste (teste está mais próximo da spec).
+**1. O contrato congela no despacho — e o carimbo é um commit.** O commit de congelamento
+(`docs(ddd): congela contratos…`, só artefato: tático + `contracts.go`) vem antes do despacho, e o
+hash é o registro de **qual versão cada agent leu**, no build-log. Tático e contratos não mudam entre
+o despacho do primeiro agent e a entrega do segundo.
+
+> Se o agent de teste da sub-fase rodar com `isolation: "worktree"` (cegueira imposta pelo ambiente
+> em vez de pedida em prosa), este commit é **pré-condição**: worktree é criado do git, e contrato
+> untracked simplesmente não existe lá — o agent produziria trabalho plausível contra a árvore errada,
+> sem erro nenhum. O custo declarado é recolher os `*_test.go` do worktree na reconciliação.
+
+**2. Achou algo depois de despachar? Não edite o contrato.** Anote e aplique na reconciliação, com os
+dois já entregues. Se a descoberta invalida o trabalho em andamento, é **tudo ou nada**: reexecute os
+dois a partir da versão nova — nunca deixe um deles no contrato velho. Com um só atualizado, os dois
+estão **corretos em relação ao que leram**, o sintoma é idêntico ao de contrato ambíguo, e você vai
+"consertar" um contrato que já está certo.
+
+**3. Divergência achada por qualquer um conserta-se no CONTRATO, e a aplicação volta aos agents.**
+
+1. **Mostre o diff** ao usuário — cada mismatch (teste espera `X.Y(...)`, código provê `X.Z(...)`).
+2. **Corrija a causa no contrato compartilhado**, não escolhendo um lado no escuro: divergência entre
+   os dois quase sempre significa que o contrato era ambíguo ou se contradizia. Quando não houver
+   ambiguidade, **recomende** ajustar o código para casar com o teste (o teste está mais perto da
+   spec).
 3. **Aguarde a decisão do usuário** antes de aplicar qualquer mudança.
+4. Reaplicado o contrato, mande **cada agent aplicar o seu lado** — inclusive quando quem achou a
+   divergência foi você. Editar código e teste na mão reintroduz a correlação que os dois agents
+   cegos existem para quebrar. Os agents da sub-fase seguem retomáveis com o contexto intacto
+   (`SendMessage`): custa segundos.
 
 Nunca reconcilie em silêncio.
+
+**4. Registre quem achou cada divergência.** Se foi o orquestrador, os testes daquela sub-fase valem
+proporcionalmente **menos** como evidência independente — diga isso no build-log. E vigie a
+assimetria de duração: a janela em que o agent lento roda sozinho é acesso livre ao gabarito, e nela
+*"o agent de teste relatou verde"* é sinal de **vazamento**, não de sucesso.
 
 ## Build log — atualizar a cada sub-fase, ANTES de propor commit
 
@@ -74,4 +106,4 @@ Os agents vivem em `~/.claude/agents/<nome>.md`. Cada agent carrega seu próprio
 
 Despache os dois agents (testes e código) **na mesma mensagem**, com chamadas `Agent` paralelas. Eles não devem se ver. O ponto do paralelismo é forçar duas interpretações independentes a encontrar-se nos contratos compartilhados.
 
-Se um dos agents não existir (e.g., `ddd-app-*-generator` ainda não foi criado), **pare** e peça ao usuário para criar os agents antes de prosseguir, ou caia em `general-purpose` com prompt completo inline — flagga que isso é workaround temporário.
+Se um dos agents não existir, **pare** e peça ao usuário para criar os agents antes de prosseguir, ou caia em `general-purpose` com prompt completo inline — flagga que isso é workaround temporário. **Antes de reportar, diagnostique**: arquivo ausente em `~/.claude/agents/` ≠ tipo não registrado nesta sessão (a segunda só se resolve com sessão nova). E **agent que morreu no meio pode ter entregado** — olhe o disco antes de reexecutar. Protocolo no `SKILL.md`, seção Agents.

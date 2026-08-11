@@ -60,6 +60,10 @@ Passo a passo: o usuário faz X → vê Y. Cobrindo cada critério de aceite da 
 ## Copy proposta
 Textos reais: títulos, labels, mensagens de vazio/erro/sucesso, CTAs.
 
+### Copy montada por variante (obrigatório quando há enum ou múltiplas origens)
+| Variante | Copy montada | Lê como frase? |
+(uma linha por membro do enum / por origem de navegação. Ver as duas regras abaixo.)
+
 ## Dados & proveniência
 | Elemento | Campo do contrato (endpoint → campo) ou "(sem fonte no backend)" |
 Todo "(sem fonte)" → item aspiracional, listado no rótulo.
@@ -87,6 +91,18 @@ Dúvidas de implementação que você viu mas NÃO decidiu.
   Critério que não dá pra encenar é achado: reporte ao orquestrador (a história pode estar vaga).
 - **Copy de verdade.** Proponha o texto real, na voz do produto — copy é decisão de produto e é
   exatamente o que o test-generator vai assertar depois.
+- **Afirmação factual sem fonte não se escreve.** Copy que afirma janela temporal, contagem, unidade
+  ou causa (*"sem progresso há 4 semanas"*) precisa de um campo do contrato que sustente **aquela
+  afirmação exata**. Se você não consegue ancorar, proponha a versão que não afirma (*"sem progresso
+  recente"*) e registre em "Aberto para a ui-architect" — ela prova no código ou a copy muda. Copy
+  falsa sobre o domínio é **invisível para a suíte**: o teste confere a copy contra o spec, e o spec
+  nasce daqui.
+- **Forma exige enumeração.** Rótulo, unidade, template com interpolação e ícone direcional afirmam o
+  **tipo** do que se mostra: `kg` afirma "isto é massa"; `A × B` afirma "A é grandeza"; `←` afirma
+  "existe um anterior". Se o elemento renderiza sob mais de uma variante — membro de enum, origem de
+  navegação, tipo de item —, **monte a frase em cada uma** na tabela de variantes e leia linha a
+  linha. `"peso corporal × 15"` se denuncia na primeira leitura; escrito só para o caso modal, chega
+  ao usuário. A pergunta que desarma o viés é sempre a mesma: *e nos outros membros do enum?*
 - **Só escreva o arquivo do mockup.** Nenhum outro arquivo — não toque em código, docs/ui, ou no CHG
   (quem apensa a referência é o orquestrador).
 

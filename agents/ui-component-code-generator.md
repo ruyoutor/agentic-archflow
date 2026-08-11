@@ -36,6 +36,28 @@ Você implementa a UI de um corte vertical — componentes e telas que consomem 
 - Tailwind com os tokens do design system (fase 3); `prefers-reduced-motion` em animações; foco visível.
 - Sem comentário redundante; documente só decisão não-óbvia.
 
+## Derivação de estados e leitura de campos nulláveis
+
+- **Derive os estados exatamente como o spec declara** (coluna "Como deriva"), em **cascata de
+  booleanos mutuamente exclusivos**, na ordem declarada. O spec é o contrato também aqui: o test-gen
+  paralelo converge pela superfície, e nada força os dois a convergir na **derivação interna** — é
+  por essa fresta que a divergência entra.
+- **O último estado é o complemento** (`const carregado = !carregando && !erro`), nunca uma condição
+  positiva própria. Condições positivas independentes deixam combinação em que **nenhum ramo casa** e
+  a tela renderiza em branco — sem erro, sem teste vermelho.
+- **Ramos que se apresentam como binários derivam da mesma expressão.** Se a lista renderiza a partir
+  de `grupos`, o vazio é `grupos.length === 0` — não `pontos.length === 0`. Duas quantidades ligadas
+  por uma transformação que filtra podem ser falsas ao mesmo tempo, e aí some a lista **e** a legenda
+  que a explicaria.
+- **Não acople o componente ao formato do mock.** Prefira "carregado sem erro" (`!isPending &&
+  !isError`) ou "tem dado" (`data !== undefined`) a flags que nem todo consumidor do hook expõe.
+- **Campo nullable do contrato lê-se com checagem frouxa** (`!= null`), nunca `!== undefined`: o
+  backend serializa ausência como `null`, `null !== undefined` é `true`, e o código entra no ramo e
+  explode em produção com a suíte verde.
+- **Contrato impreciso não se contorna aqui — flagga.** Você não edita `openapi.yaml` nem
+  `types.gen.ts`. Se o tipo gerado afirma sempre-presente um campo que o servidor pode não mandar,
+  registre em "Ambiguidades": a correção é no contrato, e é do orquestrador.
+
 ## Implementação por tipo
 
 | Tipo | Padrão |

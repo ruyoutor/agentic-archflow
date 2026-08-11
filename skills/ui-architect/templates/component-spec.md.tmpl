@@ -26,13 +26,44 @@ type <Nome>Props = {
 |---|---|
 | `absoluteDifference` | número focal (R$) |
 
-## Estados (se container/página) — todos obrigatórios quando se aplicam
-| Estado | Quando | O que mostra | Âncora de teste |
+### Semântica dos campos **interpretados** (não só exibidos)
+> Campo que a tela apenas imprime dispensa esta tabela. Campo que a tela **interpreta** — booleano
+> cujo nome implica uma regra, número com unidade implícita, array cuja granularidade a copy vai
+> narrar — entra aqui **com a prova lida no código do backend**. O OpenAPI dá a forma; só o código
+> dá unidade, granularidade, janela e causa.
+
+| Campo | Forma (OpenAPI) | Semântica real (unidade · granularidade · janela · causa) | Prova |
 |---|---|---|---|
-| loading | `isPending` | skeletons | `.animate-pulse` presente |
-| vazio | `data` sem itens | convite a agir | texto `"<copy exata>"` |
-| erro | `error` | badge + mensagem; CTA se `isSetupPending` | role `button` nome `"<copy>"` |
-| carregado | `data` com itens | conteúdo | ver superfície testável |
+| `estagnado` | `boolean` | últimos 4 **pontos** do histórico (um ponto = uma série, não uma semana) | `handlers.go:398` → `progressao.go:261` |
+
+- **Ramos de erro do handler:** o que o backend devolve quando falha, e o que a tela faz com cada caso
+  (404 previsto pelo domínio costuma ser **estado**, não erro — distinga por status).
+- **Fidelidade de contrato:** campo nullable no servidor é nullable no spec. Se o `openapi.yaml`
+  estiver impreciso, **corrija o contrato antes do código** — imprecisão de contrato é bug que os dois
+  agents assinam juntos e a suíte não pega.
+
+## Estados (se container/página) — tabela EXAUSTIVA, com ramo default
+| Estado | Como **deriva** (expressão) | O que mostra | Âncora de teste (observável) |
+|---|---|---|---|
+| loading | `isPending` | skeletons | `data-testid="<x>-skeleton"` presente |
+| erro | `!isPending && error` | badge + mensagem; CTA se `isSetupPending` | role `button` nome `"<copy>"` |
+| vazio | `!isPending && !error && <coleção que a tela RENDERIZA>.length === 0` | convite a agir | texto `"<copy exata>"` |
+| carregado | **complemento:** `!isPending && !error && !vazio` | conteúdo | ver superfície testável |
+
+> **Regra do complemento.** O último estado deriva por **negação** dos outros — nunca por condição
+> positiva própria. Quatro condições positivas independentes deixam buraco: quando nenhuma casa, a
+> tela renderiza em branco e não há ramo que explique o quê.
+>
+> **A coleção do `vazio` é a que a tela renderiza**, não a que ela recebe. Se o componente lista
+> grupos derivados de `pontos`, o vazio deriva de `grupos.length`, não de `pontos.length` — senão os
+> dois ramos ficam falsos ao mesmo tempo e a lista some com a legenda que a explicaria.
+>
+> **Precedência** entre estados que podem coexistir (ex.: `error` com `data` em cache) é declarada
+> aqui, não deixada à ordem dos `if`.
+>
+> **Âncora é comportamento observável — classe CSS não é asserção.** `.animate-pulse` é decisão de
+> estilo: some num refactor de Tailwind sem o estado mudar, e o teste fica verde afirmando o que não
+> existe mais. Ancore em `data-testid`, role ou copy.
 
 ## Superfície testável — O CONTRATO
 Selectors, roles e copy **estáveis**. O code-gen DEVE emitir exatamente isto; o test-gen
@@ -47,6 +78,56 @@ de interação e `getByText`/role para conteúdo visível ao usuário.
 > **Toasts/notificações também são contrato.** Se há feedback via toast (sucesso/erro de
 > mutação), declare uma âncora testável — `data-testid` na região do toast OU a copy exata como
 > item desta tabela. Sem âncora, o test-gen não consegue cobrir o feedback (lição do dogfood 4.4).
+
+## Copy — prova e enumeração
+> Duas regras irmãs. Cada uma pega uma classe de defeito que a outra não pega, e **nenhuma das duas
+> é alcançável pela suíte**: o teste confere a copy contra este spec, então copy errada aqui nasce
+> coberta por um teste que a confirma.
+
+**1. Afirmação factual exige prova.** Toda copy que afirma algo sobre o domínio — janela temporal,
+contagem, unidade, causa — carrega `arquivo:linha` provando. Sem prova encontrável, a copy **não faz
+a afirmação**: escreva *"sem progresso recente"* em vez de *"sem progresso há 4 semanas"*.
+
+**2. Forma exige enumeração.** Rótulo, unidade, template com interpolação e ícone direcional são
+afirmações sobre o **tipo** do que se mostra: `kg` afirma "isto é massa"; `A × B` afirma "A é
+grandeza"; `←` afirma "existe um anterior". Quando o elemento renderiza sob N variantes, a forma
+precisa ser verdadeira nas N — e o modo de descobrir é **montar a frase em cada uma**:
+
+| Variante | Copy montada | Lê como frase? |
+|---|---|---|
+| `ConvencaoDeCarga = halter` | `"60 kg × 10"` | sim |
+| `ConvencaoDeCarga = pesoCorporal` | `"peso corporal × 15"` | **não** — o `×` sugere multiplicar uma categoria |
+
+**Gatilho mecânico** (pra não depender de lembrar): dispara a enumeração **todo valor interpolado que
+vem de um enum** e **todo elemento que renderiza sob mais de uma origem/pai** (navegação, estado,
+tipo de item). Sem tabela, o agent de teste **pergunta** — não escolhe a variante modal.
+
+**Fonte de cada valor interpolado.** `"montando {d} sessões"`: estado local do form ou
+`mutation.variables`? São valores diferentes quando o form muda depois do envio — declare qual.
+
+> **O viés que produz esta classe:** a forma é escrita olhando o caso principal, porque é ele que
+> está na cabeça de quem acabou de ler o código. Cada uma dessas copies é **verdadeira no caso modal
+> e falsa nos outros** — por isso passam pela revisão, pela suíte e pelo aceite. A pergunta que
+> desarma é sempre a mesma: *e nos outros membros do enum?*
+
+## O que NÃO renderizar (com evidência)
+> Sem esta seção, o controle que uma onda tirou por ser promessa falsa **volta na onda seguinte**,
+> porque o wireframe ainda o mostra e ninguém lembra por que saiu.
+
+| Elemento que NÃO existe nesta tela | Por quê | Evidência |
+|---|---|---|
+| duração estimada da sessão | o backend não tem fonte para dizer | `openapi.yaml` (campo ausente) |
+
+Regra irmã: **dado ausente = elemento ausente**, nunca placeholder falso (`—`, `0`, "carregando…"
+permanente). E **ausente ≠ desabilitado**: controle que nunca voltará a habilitar não se renderiza.
+
+## Integrações que esta fatia toca (arquivos e testes de terceiros)
+> É tarefa da fatia, não dos agents — e se não estiver escrita aqui, ninguém a faz.
+
+- **Pais que montam este componente:** `<arquivo>` — o `vi.mock` do teste do pai precisa exportar o
+  hook novo que o filho usa, senão quebra com *"No X export defined on the mock"*.
+- **Testes existentes que assertam esta superfície:** `<arquivo:linha>` — copy/testid aqui é contrato
+  já assertado; mudar é decisão registrada, não efeito colateral.
 
 ## Comportamento (interação → resultado observável)
 - Clicar `<testid>` → <efeito> (abre dialog / dispara mutation + toast / navega para `/...`).

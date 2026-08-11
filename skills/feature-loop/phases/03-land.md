@@ -1,6 +1,6 @@
 # Fase 3 — Aterrissagem (chapéu PO — verifica e comita, não constrói)
 
-Fecha a fatia: o que a builder entregou (`construída`, sem commit) vira mudança entregue, com o
+Fecha a fatia: o que a builder entregou (`construída`, sem commit de entrega) vira mudança entregue, com o
 modelo vivo auditado, o rastro completo e o **footprint** que torna a remoção futura barata. O PO
 verifica e comita — **não conserta código**: lacuna encontrada aqui volta pra builder.
 
@@ -24,7 +24,18 @@ verifica e comita — **não conserta código**: lacuna encontrada aqui volta pr
    Artefato dessincronizado é entrega incompleta da builder — devolva pra ela fechar. A feature-loop
    só edita `docs/changes/`.
 
-3. **Registrar o footprint (seção 9 do CHG).** Consolide, do relatório da builder + `git diff`:
+2b. **Conferir os commits de congelamento.** A builder entrega sem commitar **a entrega**, mas tem
+   uma exceção nomeada: pode commitar o **spec/contratos** antes de despachar os agents (é o
+   congelamento do contrato de convergência, e o hash é o registro da versão). Rode
+   `git log --oneline <base>..HEAD` e `git show --stat` em cada commit pré-existente da fatia:
+   - só podem tocar **artefato** (`docs/`) — **código de produção num commit de congelamento é
+     violação da separação de deveres**, e a fatia volta pra builder;
+   - o par "congela spec" → "correções expostas pela construção" é o histórico esperado, e o segundo
+     commit é leitura útil: é o que a construção ensinou ao spec.
+
+3. **Registrar o footprint (seção 9 do CHG).** Consolide, do relatório da builder + do diff **da fatia
+   inteira** (`git diff <base>...HEAD` mais o working tree — não só `git diff`, que perderia o que já
+   foi congelado em commit):
    código adicionado/alterado, campos/endpoints de contrato (aditivo ou breaking), dados/migração,
    dependências externas, e o **risco de entrelaçamento**. É o que o protocolo de remoção lê depois
    pra decidir entre revert limpo e remoção cirúrgica. Capriche — o "eu do futuro" agradece.
@@ -41,9 +52,11 @@ verifica e comita — **não conserta código**: lacuna encontrada aqui volta pr
    (o verificador pode errar — cheque contra o código antes de aceitar um FAIL ou descartar um PASS).
    Lacuna real confirmada volta pra builder.
 
-6. **Commit referenciando o ID.** `<tipo>: <descrição> (CHG-NNN)`. Atômico. **O humano é a autoridade
-   de merge** — confirme antes de commit/push/PR (regra global). O agente nunca se auto-autoriza ação
-   externa.
+6. **Commit referenciando o ID.** `<tipo>: <descrição> (CHG-NNN)`. Atômico — **atômico por natureza,
+   não por contagem**: a fatia pode chegar aqui com os commits de congelamento de spec já feitos pela
+   builder (passo 2b), e o que você comita é a **entrega** (código + artefatos evoluídos). Todos os
+   commits da fatia carregam o `CHG-NNN`. **O humano é a autoridade de merge** — confirme antes de
+   commit/push/PR (regra global). O agente nunca se auto-autoriza ação externa.
 
 7. **Verificação ao vivo.** Suba o app e observe o critério de aceite acontecendo de verdade (não só
    teste verde). Registre o que viu na seção 8.

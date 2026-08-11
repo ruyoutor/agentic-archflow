@@ -51,7 +51,7 @@ recomendadas antes de o usuário bater o martelo.
 
 4. **Parar.** Diga explicitamente que a raia agora é do usuário e o que esperar de volta: a builder
    preenche as seções 6–7 (análise de impacto + plano), **para no checkpoint humano**, e após o
-   "segue" constrói e entrega a fatia `construída` — sem commit. Aí a feature-loop aterrissa.
+   "segue" constrói e entrega a fatia `construída` — sem commit de entrega. Aí a feature-loop aterrissa.
 
 ## O card pode voltar
 

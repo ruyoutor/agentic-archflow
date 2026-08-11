@@ -26,12 +26,24 @@ Para cada componente/tela **não-trivial**, escreva um spec com `templates/compo
 É a peça que torna o approach (a) possível — os dois agents da fase 4 convergem por ele sem se
 ver. Cada spec pina:
 - **props** (interface TS; dados referenciam `types.gen.ts`);
-- **dados & proveniência** (hook + endpoint + campo→elemento);
-- **estados** (loading/vazio/erro/carregado, quando se aplicam);
-- **superfície testável** — `data-testid`, copy-chave, roles/nomes acessíveis.
+- **dados & proveniência** (hook + endpoint + campo→elemento) **e a semântica dos campos que a tela
+  interpreta** — unidade, granularidade, janela, causa, com `arquivo:linha` do backend provando;
+- **estados** — tabela **exaustiva**, com **como cada um deriva** (não só "quando"), ramo default
+  pela regra do complemento, e precedência entre os que coexistem;
+- **superfície testável** — `data-testid`, copy-chave, roles/nomes acessíveis;
+- **copy** — prova de toda afirmação factual, e **enumeração por variante** de todo rótulo/unidade/
+  template/ícone que renderiza sob enum ou sob mais de uma origem;
+- **o que NÃO renderizar**, com a evidência de por que saiu;
+- **as integrações que a fatia toca** (pais que montam o componente, testes de terceiros que já
+  assertam esta superfície).
 
 Regra de ouro: **se o teste vai assertar, o spec declara.** Copy e selectors frouxos = agents
 divergem na fase 4. Átomo shadcn usado direto não precisa de spec próprio.
+
+> **A superfície testável é a parte fácil, e é a que todo spec já acerta.** As divergências caras
+> nasceram do que **não** estava no spec: a derivação interna dos estados, o ramo que falta, a fonte
+> do valor interpolado, e a afirmação da copy que ninguém provou. Por isso o template pede tudo isso
+> — não é cerimônia, é a lista dos lugares por onde já passou defeito.
 
 ## Saída
 `docs/ui/03-design-system.md` com tokens (CSS vars) + catálogo + specs (ou specs em

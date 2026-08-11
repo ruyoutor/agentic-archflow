@@ -1,6 +1,6 @@
 ---
 name: ddd-architect
-description: "Desenha, constrói E EVOLUI sistemas de software ancorados em Domain-Driven Design e arquitetura equilibrada. Greenfield: de uma história de negócio (mini-mundo) via estratégico → tático → decisões arquiteturais com tradeoffs → geração de código com testes em paralelo via subagents; artefatos versionáveis em docs/ddd/. MODO EVOLUÇÃO (brownfield): recebe um CHG-NNN da feature-loop e responde 'o que precisa mudar?' e 'quais trade-offs?' (análise de impacto com checkpoint humano duro) antes de construir cirurgicamente a fatia e evoluir os artefatos com histórico de revisões — sem commit (a aterrissagem é da feature-loop). Triggers: 'modelar X com DDD', 'desenhar a arquitetura de Y', 'construir um sistema partindo do domínio', 'design-first', 'gerar código a partir do domínio', 'trabalhar a fatia CHG-NNN em modo evolução', 'analisar o impacto de uma mudança no domínio', ou invocação explícita da skill. Stack default Go, com override (java-spring, node-ts, etc)."
+description: "Desenha, constrói E EVOLUI sistemas de software ancorados em Domain-Driven Design e arquitetura equilibrada. Greenfield: de uma história de negócio (mini-mundo) via estratégico → tático → decisões arquiteturais com tradeoffs → geração de código com testes em paralelo via subagents; artefatos versionáveis em docs/ddd/. MODO EVOLUÇÃO (brownfield): recebe um CHG-NNN da feature-loop e responde 'o que precisa mudar?' e 'quais trade-offs?' (análise de impacto com checkpoint humano duro) antes de construir cirurgicamente a fatia e evoluir os artefatos com histórico de revisões — sem commit de entrega (a aterrissagem é da feature-loop). Triggers: 'modelar X com DDD', 'desenhar a arquitetura de Y', 'construir um sistema partindo do domínio', 'design-first', 'gerar código a partir do domínio', 'trabalhar a fatia CHG-NNN em modo evolução', 'analisar o impacto de uma mudança no domínio', ou invocação explícita da skill. Stack default Go, com override (java-spring, node-ts, etc)."
 ---
 
 # ddd-architect
@@ -28,7 +28,7 @@ A fase 4 se decompõe em sub-fases (4.0 contratos → 4.1 domínio ∥ → 4.2 a
 |---|---|---|
 | E1. Análise de impacto | `phases/evolution.md` | seções 6–7 do CHG (**checkpoint humano duro**) |
 | E2. Construção cirúrgica | `phases/evolution.md` | diff da fatia, suíte inteira verde |
-| E3. Artefatos + relatório | `phases/evolution.md` | artefatos evoluídos com histórico de revisões; **sem commit** |
+| E3. Artefatos + relatório | `phases/evolution.md` | artefatos evoluídos com histórico de revisões; **sem commit de entrega** |
 
 ## Protocolo de ativação
 
@@ -69,7 +69,7 @@ Se o usuário editar o `.md` manualmente, a versão editada vira a fonte da verd
 - **Seja explícito sobre incerteza.** Ao propor um modelo ou decisão, liste alternativas consideradas e o porquê da escolha. Tradeoffs vão no artefato, não só na conversa.
 - **Não superdesenhe.** Calibre a complexidade pelo mini-mundo. Sistema pequeno não precisa de 5 bounded contexts e outbox. A fase 3 explicita esse julgamento.
 - **Não invente regras de negócio.** Se o usuário não disse, não escreva como se ele tivesse dito. Quando faltar info, pergunte.
-- **Em modo evolução: editar, não reescrever; escopo = fatia; sem commit.** A análise de impacto (o que muda? que trade-offs?) precede qualquer código e **para no checkpoint humano**. Artefatos existentes são editados com entrada no histórico de revisões (`CHG-NNN`), nunca regenerados. A suíte **inteira** verde é o detector de preservação. Lacuna de produto na história devolve o card à `feature-loop` — não se remenda aqui.
+- **Em modo evolução: editar, não reescrever; escopo = fatia; sem commit de entrega.** A análise de impacto (o que muda? que trade-offs?) precede qualquer código e **para no checkpoint humano**. **Exceção nomeada — o commit de congelamento:** os **contratos compartilhados** da sub-fase (tático revisado + `contracts.go`) são commitados *antes* do despacho dos agents (`docs(ddd): congela contratos da fatia CHG-NNN`), porque são o contrato de convergência e o hash é o registro da versão que cada agent leu. Cobre **artefato de contrato, nunca código de produção nem a entrega**; a aterrissagem confere. Artefatos existentes são editados com entrada no histórico de revisões (`CHG-NNN`), nunca regenerados. A suíte **inteira** verde é o detector de preservação. Lacuna de produto na história devolve o card à `feature-loop` — não se remenda aqui.
 
 ## Agents (dependências)
 
@@ -82,7 +82,21 @@ A fase 4 despacha agents dedicados em paralelo (não `general-purpose`). Eles de
 | `ddd-app-test-generator` | fase 4.2 | obrigatório |
 | `ddd-app-code-generator` | fase 4.2 | obrigatório |
 
-Se um agent obrigatório está faltando, a skill PARA e pede pra instalar antes de prosseguir. Os agents são versionados junto com a skill (mesmo repo).
+Os agents são versionados junto com a skill (mesmo repo).
+
+**Agent faltante — diagnostique antes de prescrever.** `Agent type '<nome>' not found` tem **dois**
+modos de falha, com remediações diferentes e incompatíveis. Rode `ls ~/.claude/agents/` **antes** de
+reportar:
+- **arquivo ausente** → instalar o agent (estão em `agents/` no repo da skill);
+- **arquivo presente, tipo não registrado** → a lista de agents de uma sessão em execução **não relê
+  o disco**. Só **sessão nova** resolve; pedir recarga em sessão viva não tem efeito e queima um
+  ciclo de ida e volta com o usuário.
+
+**Agent que morreu no meio pode ter entregado.** Estouro de limite de gasto, timeout ou interrupção
+deixam o que já foi escrito **intocado em disco** — o que não voltou foi o *relato*, não
+necessariamente o *trabalho*. Antes de propor reexecução, **liste os artefatos que ele deveria ter
+produzido e reporte o que existe**. Reexecutar às cegas paga de novo exatamente quando o orçamento
+acabou, e o agent novo pode sobrescrever com outra variante arquivos que o par cego já consumiu.
 
 ## Arquivos
 
@@ -90,7 +104,7 @@ Se um agent obrigatório está faltando, a skill PARA e pede pra instalar antes 
 - `phases/02-tactical.md` — método tático (entidades, VOs, agregados, repositórios, invariantes, eventos)
 - `phases/03-architecture.md` — árvore de decisão arquitetural (topologia, comunicação, consistência, padrões de leitura, evolução)
 - `phases/04-implementation.md` — orquestrador da fase de código
-- `phases/evolution.md` — modo evolução (brownfield): análise de impacto com checkpoint duro → construção cirúrgica → evolução de artefatos; entrada `CHG-NNN`, entrega sem commit
+- `phases/evolution.md` — modo evolução (brownfield): análise de impacto com checkpoint duro → construção cirúrgica → evolução de artefatos; entrada `CHG-NNN`, entrega sem commit (exceto o congelamento dos contratos)
 - `phases/04-0-contracts.md` — geração de contratos compartilhados
 - `phases/04-1-domain.md` — domínio em paralelo (testes ∥ código via subagents)
 - `phases/04-2-application.md` — aplicação em paralelo (testes ∥ código via subagents)

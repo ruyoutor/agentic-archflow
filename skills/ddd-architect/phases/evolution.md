@@ -8,7 +8,7 @@ considerar e decidir?** — e só então constrói, cirurgicamente, dentro da fa
 As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do modo:
 - **Editar, não reescrever.** Reescrita de arquivo existente só quando uma edição não resolve — e dito explicitamente.
 - **Escopo = a fatia.** O agregado/use-case/adapter que ela toca. Refatoração fora da fatia é demanda nova no backlog, não carona.
-- **Sem commit.** A entrega é o diff + artefatos evoluídos + relatório; quem aterrissa (aceite independente + commit) é a `feature-loop`.
+- **Sem commit de entrega.** A entrega é o diff + artefatos evoluídos + relatório; quem aterrissa (aceite independente + commit) é a `feature-loop`. **Exceção nomeada:** o **commit de congelamento dos contratos** (tático revisado + `contracts.go`), antes do despacho dos agents — artefato de contrato, nunca código.
 - **Suíte inteira, sempre.** Preservação é critério de aceite; a suíte completa é o detector.
 
 ## E0 — Ler tudo antes de opinar
@@ -74,8 +74,11 @@ Registre a calibragem escolhida no build-log — é a lição da próxima fatia.
   contratos.
 - **Ordem:** domínio → aplicação → adapters → contrato (OpenAPI). Fatia full-stack: o front (via
   `ui-architect`) nunca precede o contrato real.
-- **Protocolo de divergência** (fase 4) continua valendo: mismatch teste↔código se apresenta, não se
-  reconcilia em silêncio. Divergência com **código preexistente** idem: se o teste antigo contradiz o
+- **Protocolo do contrato de convergência** (fase 4) continua valendo, inteiro: contrato **congelado**
+  no despacho com a versão registrada; achado posterior vai para a reconciliação (ou reexecuta **os
+  dois**, nunca um só); divergência achada por qualquer um — inclusive por você — conserta-se no
+  **contrato** e a aplicação volta aos agents; build-log registra **quem achou**. Mismatch teste↔código
+  se apresenta, não se reconcilia em silêncio. Divergência com **código preexistente** idem: se o teste antigo contradiz o
   novo comportamento aprovado, a mudança do teste é decisão explícita, registrada.
 - **Verde total:** `go build/vet/test ./...` (ou equivalente) na suíte **inteira**. Teste antigo
   vermelho é sinal de preservação violada — conserte a causa ou volte ao checkpoint.
@@ -88,7 +91,16 @@ O modelo vivo é atualizado **por quem construiu**, agora — não "depois", nã
 1. **Editar** (não regenerar) os artefatos tocados:
    - `docs/ddd/02-tactical.md` — agregados/VOs/invariantes/comandos como ficaram.
    - `docs/ddd/03-architecture.md` — ADR novo ou revisado.
-   - `docs/api/openapi.yaml` — o contrato como está servido.
+   - `docs/api/openapi.yaml` — o contrato como está servido, nas **duas metades**:
+     - **forma** — tipos, nulabilidade e presença **fiéis ao que o handler devolve**. Campo que pode
+       vir ausente é declarado nullable/opcional: contrato frouxo não protege ninguém e vira bug
+       silencioso do outro lado, onde a suíte não alcança;
+     - **semântica** — todo campo cujo **nome implica uma regra** (booleano de detecção, número com
+       unidade implícita, array cuja granularidade importa) carrega `description` com **unidade,
+       granularidade, janela e causa**, e o `arquivo:linha` onde a regra vive. `estagnado: boolean` é
+       correto e vazio: quem consome escolhe sozinho se a janela é de 4 semanas ou de 4 séries — e
+       narra a escolha errada ao usuário sem que teste nenhum reclame. Escrever a semântica aqui é a
+       diferença entre o consumidor ler o seu código **uma vez** e ler **toda vez**.
 2. **Histórico de revisões:** em cada artefato tocado, uma entrada `{{data}} · CHG-NNN · o que mudou
    · por quê`. Se o artefato ainda não tem a seção, crie-a no rodapé.
 3. **Build-log:** seção da fatia (modo evolução), com calibragem, resultados de build/test, arquivos

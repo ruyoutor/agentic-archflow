@@ -9,16 +9,26 @@ cirurgicamente, dentro da fatia.
 As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do modo:
 - **Editar, não reescrever.** Componente/tela existente se edita; reescrita só quando edição não resolve — e dito explicitamente.
 - **Escopo = a fatia.** Os componentes/telas que ela toca. Redesign fora da fatia é demanda nova, não carona.
-- **Sem commit.** A entrega é o diff + artefatos evoluídos + relatório; quem aterrissa é a `feature-loop`.
+- **Sem commit de entrega.** A entrega é o diff + artefatos evoluídos + relatório; quem aterrissa é a
+  `feature-loop`. **Exceção nomeada:** o **commit de congelamento do spec**, antes do despacho dos
+  agents (ver E2) — artefato de contrato, nunca código.
 - **Suíte inteira + build, sempre.** A superfície testável existente é contrato — preservação é critério de aceite.
 
 ## E0 — Ler tudo antes de opinar
 
 1. **A história:** o `CHG-NNN` completo — JTBD, contexto, critérios de aceite (incluindo preservação),
    ambiguidades 5b, e o **mockup de UX** (rotulado construível/aspiracional).
-2. **O contrato de backend (gate duro — continua valendo):** OpenAPI real (+ ADRs/tático), inventário
-   de capacidades e **não-capacidades**. Se a fatia é full-stack e o backend ainda não aterrissou o
-   contrato novo, **pare** — o front nunca precede o contrato real.
+2. **O contrato de backend (gate duro — continua valendo, nas duas metades):** OpenAPI real (+
+   ADRs/tático) para a **forma**, e o **código-fonte do backend** para a **semântica** de todo campo
+   que esta fatia vai **interpretar** — unidade, granularidade, janela, causa, ramos de erro do
+   handler (ver o passo 4 do protocolo de ativação, no `SKILL.md`). Inventário com as duas colunas +
+   **não-capacidades**. Se a fatia é full-stack e o backend ainda não aterrissou o contrato novo,
+   **pare** — o front nunca precede o contrato real.
+   - **Contrato impreciso conserta-se no `openapi.yaml` ANTES do código.** Campo nullable que o
+     contrato declara como sempre-presente é bug que a suíte não pega — os dois agents concordam com
+     a imprecisão e ficam verdes juntos. Precisar o contrato transforma essa classe em erro de
+     compilação na hora. Se o ajuste do contrato exceder o escopo da fatia, é demanda registrada, não
+     contorno no front.
 3. **O modelo vivo de UI:** `docs/ui/03-design-system.md` (tokens, catálogo, specs), `02-ia-flows.md`,
    build-log.
 4. **O código na vizinhança:** os componentes/telas/hooks que a fatia toca, e seus testes — inclusive
@@ -58,16 +68,30 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 | Peso | Caminho |
 |---|---|
 | Trivial (copy, estilo, ajuste de layout) | edite direto + rode a suíte. |
-| Componente/tela **novo** | fluxo padrão da fase 4.1..N escopado: hooks em `api.ts` → stubs com `data-testid` do spec → `ui-component-code-generator` ∥ `ui-component-test-generator` (cegos, convergem pelo spec promovido). |
-| Componente **existente alterado** | protocolo cirúrgico: atualize o **spec primeiro** (o que muda e o que fica na superfície testável) → despache os agents em modo edição (passe os arquivos existentes de código E teste, com a instrução de preservar o que o spec manteve) — ou edite direto se trivial. |
+| Componente/tela **novo** | fluxo padrão da fase 4.1..N escopado: hooks em `api.ts` → stubs com `data-testid` do spec → **commit de congelamento** → `ui-component-code-generator` ∥ `ui-component-test-generator` (cegos, convergem pelo spec promovido). |
+| Componente **existente alterado** | protocolo cirúrgico: atualize o **spec primeiro** (o que muda e o que fica na superfície testável) → **commit de congelamento** → despache os agents em modo edição (passe os arquivos existentes de código E teste, com a instrução de preservar o que o spec manteve) — ou edite direto se trivial. |
+
+**O commit de congelamento** (`docs(ui): congela spec da fatia CHG-NNN`) entra **antes** do despacho e
+inclui o spec + os stubs + o `api.ts` do corte. Ele faz três trabalhos de uma vez: carimba a versão
+que os dois agents vão ler (PROC-020), coloca o contrato dentro do worktree do agent de teste, e faz
+o par "spec congelado × correções expostas pela construção" ficar legível no histórico — o segundo
+commit de spec mostra exatamente o que a construção ensinou. **Só artefato: nada de código de
+produção nesse commit**, e a aterrissagem confere.
 
 Registre a calibragem no build-log — é a lição da próxima fatia.
 
 - **Integração com componentes existentes:** filho novo montado num pai já testado → atualize o
   `vi.mock` do teste do pai para o novo hook (tarefa do orquestrador, não dos agents — lição do dogfood 4.4).
-- **Reconciliação:** `npm run build` + `vitest run` na suíte **completa**. Teste antigo vermelho é
-  sinal de preservação violada; teste vs. código do corte divergindo é spec ambíguo — conserte a
-  **causa**, nunca afrouxe o teste. Mudar asserção de teste existente é decisão explícita, registrada.
+- **O protocolo do contrato de convergência vale igual aqui** (`phases/04-implementation.md`): spec
+  **congelado** no despacho com a versão registrada; achado posterior não edita o arquivo — vai para
+  a reconciliação, ou reexecuta **os dois**; defeito achado por qualquer um (inclusive por você)
+  conserta-se no **spec** e volta aos agents; build-log registra **quem achou** e a assimetria de
+  duração. Em modo edição isso vale com mais força: os agents recebem arquivos **existentes**, então
+  um spec desatualizado no meio do voo produz regressão em código já entregue.
+- **Reconciliação:** `npm run build` + `vitest run` na suíte **completa**, e **leia o código
+  entregue** — não aceite o relato de palavra. Teste antigo vermelho é sinal de preservação violada;
+  teste vs. código do corte divergindo é spec ambíguo — conserte a **causa**, nunca afrouxe o teste.
+  Mudar asserção de teste existente é decisão explícita, registrada.
 - **Proveniência:** cada elemento novo rastreia a um campo do contrato; nada renderiza sem fonte.
 
 ## E3 — Evoluir os artefatos + relatório de entrega

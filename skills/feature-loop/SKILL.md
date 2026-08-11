@@ -64,7 +64,7 @@ Após cada fase de uma fatia:
 
 ## Handoff às builders (raia 3 — fora desta skill)
 
-Quando o CHG está `pronta para desenvolvimento`, a fase 2 entrega ao usuário o **prompt de handoff** pronto (qual builder, em que ordem, apontando o CHG). O usuário abre sessão com a builder, que opera em **modo evolução** (`phases/evolution.md` dela): lê a história, faz a análise de impacto, **para no checkpoint humano**, constrói cirurgicamente a fatia, evolui os próprios artefatos com changelog, e entrega **sem commitar** — status `construída`. Fatia full-stack segue a ordem domínio → contrato (OpenAPI) → front (o gate da `ui-architect` continua valendo). Mudança fora do alcance das builders (infra, tooling) é roteada pelo usuário a quem couber — nunca executada pela feature-loop.
+Quando o CHG está `pronta para desenvolvimento`, a fase 2 entrega ao usuário o **prompt de handoff** pronto (qual builder, em que ordem, apontando o CHG). O usuário abre sessão com a builder, que opera em **modo evolução** (`phases/evolution.md` dela): lê a história, faz a análise de impacto, **para no checkpoint humano**, constrói cirurgicamente a fatia, evolui os próprios artefatos com changelog, e entrega **sem commitar a entrega** — status `construída` (ela pode ter commitado o *spec/contratos* antes de despachar os agents: é o congelamento do contrato de convergência, e a aterrissagem confere que esses commits tocaram só artefato). Fatia full-stack segue a ordem domínio → contrato (OpenAPI) → front (o gate da `ui-architect` continua valendo). Mudança fora do alcance das builders (infra, tooling) é roteada pelo usuário a quem couber — nunca executada pela feature-loop.
 
 ## Agents (dependências)
 
@@ -74,6 +74,15 @@ Instalados em `~/.claude/agents/` (versionados neste repo):
 |---|---|---|
 | `ux-mockup-designer` | fase 1 (opcional, fatia com UI) | mockup de UX product-side, ancorado no design system existente, estruturado pra ser **promovido a spec de componente** pela `ui-architect` |
 | `feature-loop-acceptance-verifier` | fase 3 de aterrissagem (aceite) | verificação de aceite **independente e read-only** — cego ao build, adversarial, sem poder de editar. Garante "quem decide ≠ quem aprova" pela própria ferramenta |
+
+**Agent faltante — diagnostique antes de prescrever.** `Agent type '<nome>' not found` tem **dois**
+modos de falha, com remediações diferentes e incompatíveis. Rode `ls ~/.claude/agents/` **antes** de
+reportar: **arquivo ausente** → instalar (estão em `agents/` no repo da skill); **arquivo presente,
+tipo não registrado** → a lista de agents de uma sessão em execução **não relê o disco**, só sessão
+nova resolve — pedir recarga em sessão viva não tem efeito.
+
+**Agent que morreu no meio pode ter entregado.** O que não voltou foi o *relato*, não necessariamente
+o *trabalho*: antes de propor reexecução, verifique se o mockup/parecer já está em disco.
 
 A revisão de **defeito de código** roda nos checkpoints das builders (`review-go`, `code-review`) — a aterrissagem confere que rodou e pode pedir passada extra; achados que exigem código voltam pra builder.
 

@@ -5,8 +5,10 @@ Orquestra a construção do frontend em **cortes verticais por use case**, despa
 specs da fase 3, contrato de backend (OpenAPI), arquivo de stack. Produz código +
 `docs/ui/04-build-log.md`.
 
-**Gate:** os dois agents devem estar instalados em `~/.claude/agents/`. Se faltar, PARE e peça
-pra instalar (são versionados no mesmo repo da skill, em `agents/`).
+**Gate:** os dois agents devem estar instalados em `~/.claude/agents/`. Se faltar, PARE — mas
+**diagnostique antes de prescrever**: arquivo ausente ≠ tipo não registrado na sessão (protocolo no
+`SKILL.md`, seção Agents). O mesmo vale pra agent que morre no meio: **olhe o disco antes de
+reexecutar**.
 
 ## 4.0 — Fundação (uma vez)
 - Scaffold da stack (`templates/stacks/<stack>.md`): Vite+React+TS, Tailwind, shadcn/ui, libs
@@ -26,20 +28,73 @@ Por corte, o orquestrador prepara o **contrato** e despacha os dois agents:
 2. **Stubs de componente:** crie os `.tsx` com a **props interface** + um esqueleto que já
    posiciona os `data-testid` declarados no spec (lógica como TODO). Isso ancora a superfície
    testável: o code-gen preenche sem mover os testids; o test-gen asserta os mesmos.
-3. **Despache EM PARALELO** (uma única mensagem, dois agents — senão não há ganho de tempo):
-   - `ui-component-code-generator`: specs + stack + `types.gen.ts` + `api.ts` + stubs a preencher.
-   - `ui-component-test-generator`: specs + stack + `types.gen.ts` + `api.ts` + caminhos dos `*.test.tsx`.
+3. **Congele o contrato:** commit `docs(ui): congela spec do corte <N>` com spec + stubs + `api.ts`.
+   **Antes** do despacho, e **só artefato** — nenhum código de produção aqui. É o que carimba a versão
+   que os dois vão ler e o que coloca o contrato dentro do worktree do agent de teste.
+4. **Despache EM PARALELO** (uma única mensagem, dois agents — senão não há ganho de tempo),
+   **nomeando os parâmetros na chamada da tool `Agent`** (instrução em prosa que depende de parâmetro
+   é decoração — sem o parâmetro, o default silencioso vale):
+   - `ui-component-code-generator` — `model: "sonnet"`: specs + stack + `types.gen.ts` + `api.ts` + stubs a preencher.
+   - `ui-component-test-generator` — `model: "sonnet"`, **`isolation: "worktree"`**: specs + stack +
+     `types.gen.ts` + `api.ts` + caminhos dos `*.test.tsx`.
    Eles não se veem; convergem pelo spec (superfície testável) + signatures dos hooks.
-4. **Reconciliação:** rode `npm run build` e `vitest run` (**suíte completa**, não só os arquivos
-   do corte). Teste vermelho por selector/copy que não bate é **sinal**, não ruído: ou o code-gen
-   não honrou o spec, ou o spec estava ambíguo. Conserte a **causa** (código ou spec), nunca
+
+   > **Por que o worktree no agent de teste, e não nos dois.** A cegueira dele é a única garantia que
+   > o arranjo dá, e ela é assimétrica: escrever teste exaustivo custa 2–3× implementar, então o agent
+   > de teste quase sempre é o lento — e passa metade da janela sozinho num worktree onde a
+   > implementação pronta está a um `Read` de distância. Proibir em prosa não segurou (vazou em três
+   > ondas seguidas); `isolation: "worktree"` impõe pelo ambiente. **Custo declarado:** os `*.test.tsx`
+   > nascem no worktree e o orquestrador os recolhe na reconciliação. **Pré-condição:** o commit de
+   > congelamento do passo 3 — worktree é criado do git, e o que estiver untracked simplesmente não
+   > existe lá (um agent trabalhando contra uma árvore sem o contrato produz trabalho plausível e
+   > inútil, sem erro nenhum).
+5. **Reconciliação:** recolha os `*.test.tsx` do worktree do agent de teste; rode `npm run build` e
+   `vitest run` (**suíte completa**, não só os arquivos do corte) — e **leia o código entregue**; não
+   aceite o relato de palavra. Teste vermelho por
+   selector/copy que não bate é **sinal**, não ruído: ou o code-gen não honrou o spec, ou o spec
+   estava ambíguo. Conserte a **causa** (pelo spec — ver o protocolo), nunca
    afrouxe o teste pra passar. Esse sinal é o valor do approach (a) — verificação real, não tautologia.
    - **Integração com componentes existentes:** se o corte monta um componente novo dentro de um
      pai já testado, atualize o `vi.mock` do teste do pai para cobrir o novo hook que o filho usa
      (senão o teste do pai quebra com "No X export defined on the mock"). É tarefa do orquestrador,
      não dos agents (lição do dogfood 4.4).
-5. **Checkpoint por corte:** build verde + testes + screenshot ao vivo (quando o backend estiver
+6. **Checkpoint por corte:** build verde + testes + screenshot ao vivo (quando o backend estiver
    no ar). Registre no `04-build-log.md` com proveniência (cada elemento → campo do contrato).
+
+## Protocolo do contrato de convergência (vale em 4.1..N e no modo evolução)
+
+O arranjo de dois agents cegos só entrega valor enquanto **o contrato é um só e a cegueira é real**.
+As quatro regras abaixo protegem exatamente isso.
+
+**1. O spec congela no despacho — e o carimbo é um commit.** O commit de congelamento (`docs(ui):
+congela spec…`, só artefato) vem antes do despacho, e o hash é o registro de **qual versão cada agent
+leu**, no build-log. O spec não muda entre o despacho do primeiro agent e a entrega do segundo.
+
+**2. Achou algo depois de despachar? Não edite o arquivo.** Anote e aplique na reconciliação, quando
+os dois já entregaram e a correção pode ir para os dois. Se a descoberta **invalida** o trabalho em
+andamento, a regra é **tudo ou nada**: reexecute os dois a partir da versão nova — nunca deixe um
+deles no contrato velho.
+
+> **Por que isto é caro se falhar:** com o spec editado no meio do voo, os dois agents não divergem
+> por ambiguidade — cada um está **perfeitamente correto** em relação ao texto que leu. E o sintoma é
+> **indistinguível** de spec ambíguo (testes vermelhos, os dois lados defensáveis), com a agravante
+> de que a doutrina manda procurar a ambiguidade — que não existe. Você vai "consertar" um spec que
+> já está certo. O único sinal que separa os dois casos é o carimbo de tempo da edição, e nada manda
+> olhar para ele a não ser esta regra.
+
+**3. Defeito achado em qualquer ponto da onda conserta-se no SPEC, e a aplicação volta aos agents** —
+inclusive quando quem achou foi o **orquestrador**. Editar código e teste na mão reintroduz
+precisamente a correlação que os dois agents cegos existem para quebrar: código e teste passam a vir
+da mesma cabeça, com o mesmo ponto cego. Nota operacional que torna isso barato: os agents da onda
+**continuam retomáveis com o contexto intacto** (`SendMessage`) — reaplicar cada lado custa segundos,
+não um despacho novo.
+
+**4. Registre quem achou cada divergência, e meça a assimetria de duração.** Se quem achou foi o
+orquestrador, os testes daquela onda valem proporcionalmente **menos** como evidência independente —
+diga isso no build-log em vez de deixar o número de testes falar sozinho. E vigie a duração: escrever
+teste exaustivo custa mais que implementar (2–3× é o normal), então **a janela em que o agent lento
+roda sozinho é acesso livre ao gabarito**. Nessa janela, *"o agent de teste relatou verde"* é **sinal
+de vazamento, não de sucesso** — o verde é da reconciliação, que é do orquestrador.
 
 ## 4.Z — Smoke
 Suíte completa (`vitest run`) + build + verificação visual ao vivo da app inteira contra o backend.
