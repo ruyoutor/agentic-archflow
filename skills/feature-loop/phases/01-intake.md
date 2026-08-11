@@ -38,6 +38,28 @@ desta fase é um `CHG-NNN` que uma builder consegue pegar e responder sozinha "o
    demanda é um **épico**: liste as histórias sequenciais no backlog e marque qual é esta. Evite fatia
    que só entrega "metade da camada" (ex.: só backend sem nada observável).
 
+   > **Refactor habilitador não é fatia própria.** Quando a mudança pede antes um ponto de extensão,
+   > uma generalização ou uma limpeza, isso entra como **etapa faseada no plano de build** (seção 7)
+   > da fatia que o justifica, com gate entre as etapas — não vira card separado. Motivo: ponto de
+   > extensão sem segunda implementação é **generalidade especulativa**, e é a segunda implementação
+   > que prova a forma do ponto de extensão.
+   > **Exceção:** vira fatia própria quando a segunda implementação é genuinamente incerta **e** o
+   > refactor tem valor autônomo (ex.: destrava um teste hoje impossível).
+   > Corolário: a taxonomia continua com quatro tipos — trabalho puramente habilitador é **absorvido
+   > pela fatia que o justifica**, não ganha tipo próprio.
+
+7b. **Viabilidade econômica/operacional** — só quando a mudança introduz **custo recorrente** de
+    operação (serviço pago, infra nova, quota, chamada de modelo). O gatilho é a existência do custo,
+    não o tamanho da fatia; se não há custo recorrente, pule sem cerimônia.
+
+    Modele **por cenário de uso real**, separando **desenvolvimento** de **produção** — são volumes
+    diferentes, e ignorar isso esconde a decisão. Nota de calibração: a conclusão útil quase nunca é
+    o número absoluto, é **qual cenário domina**. Foi o desenvolvimento dominar a produção em ~10×
+    que produziu a decisão que ninguém tinha visto.
+
+    Custo recorrente é **insumo de decisão de produto** ("queremos, e quando?"), por isso mora aqui —
+    e não vira desenho técnico: *como* baratear é da builder.
+
 8. **Separar as ambiguidades em três montes** (seção 5 do spec):
    - **De produto** ("é esse o corte certo?", "o que o usuário espera ver quando X?") — deliberadas
      **aqui**, como sparring partner: traga opções, exponha trade-offs, recomende. O resíduo vira
@@ -58,6 +80,17 @@ desta fase é um `CHG-NNN` que uma builder consegue pegar e responder sozinha "o
    > técnica. Se a resposta seria a mesma para qualquer software do ramo — ou para nenhum software —
    > é domínio.
 
+   **E o que não é ambiguidade: os insumos técnicos (seção 5c).** O refinamento levanta **fatos**
+   sobre o mundo externo que a builder vai precisar e que já estão respondidos — "a API rejeita o
+   parâmetro X", "esse endpoint não existe naquele provedor", "o mínimo cacheável é N tokens". Não
+   são perguntas, e empurrá-los para a 5b faz a builder gastar tempo "respondendo" o que já estava
+   respondido. Registre na **5c** com a fonte.
+
+   > **Fronteira que impede o PO de invadir a builder — vale reler antes de escrever na 5c:** a 5c
+   > registra **restrição observável do mundo externo; nunca decisão de design**. *"A API rejeita
+   > `temperature`"* é 5c. *"Então usamos `effort` no lugar"* é da builder, e escrever isso aqui é o
+   > PO decidindo o como.
+
 8b. **Consultar o especialista de domínio** (quando o passo 8 produziu ambiguidade de matéria **e**
     o projeto tem o agent). Despache passando: a pergunta com o trecho do CHG onde ela aparece, o
     caminho do corpus (`docs/references/`) e o glossário/mini-mundo. Ele devolve um parecer em
@@ -74,7 +107,14 @@ desta fase é um `CHG-NNN` que uma builder consegue pegar e responder sozinha "o
       modelagem, isso é achado — vai para o inbox ou vira card próprio, não incha a fatia corrente.
 
 9. **Mockup de UX (quando a fatia tem superfície de UI).** Despache o agent **`ux-mockup-designer`**
-   passando: caminho do CHG, `docs/ui/` (design system, specs, telas existentes) e o contrato OpenAPI.
+   passando: caminho do CHG, `docs/ui/` (design system, specs, telas existentes), o contrato OpenAPI
+   e **o meio** (ver abaixo).
+
+   > **O meio é decisão sua, e o default é ASCII.** Peça o **modo renderizado** (HTML, aberto no
+   > aparelho) só quando a ambiguidade de produto em deliberação for **ela própria visual** — duas
+   > opções que diferem só em aparência, ou o usuário dizendo que precisa ver para escolher. "A
+   > história tem UI" **não** é gatilho: todas têm. Passe o gatilho no prompt; o agent registra o meio
+   > escolhido e o porquê no mockup.
    Ele devolve um mockup product-side em `docs/changes/mockups/CHG-NNN-<slug>.md` — wireframe, estados,
    copy, proveniência de dados e superfície testável sugerida — **rotulado construível/aspiracional**.
    Apense a referência na seção de mockup do CHG. Revise com o usuário: o mockup é a intenção de

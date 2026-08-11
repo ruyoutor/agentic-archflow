@@ -31,6 +31,17 @@ histórias sequenciais no backlog e marcar qual é esta.}}
 
 ### 5b. Técnicas / de domínio (PARA A BUILDER responder na análise de impacto)
 - {{Pergunta que precisa do código à mão — a builder responde na E1, não o PO no chute.}}
+- {{Dúvida de **matéria** (não de engenharia) fica marcada como tal — ou vai ao agent especialista.}}
+
+### 5c. Insumos técnicos levantados (fatos, não perguntas)
+> Restrição observável do **mundo externo** que o refinamento já apurou — a builder consome pronto,
+> em vez de gastar a E1 respondendo o que já estava respondido.
+> **Fronteira dura: 5c registra fato; nunca decisão de design.** *"A API rejeita `temperature`"* é
+> 5c. *"Então usamos `effort` no lugar"* é da builder.
+
+| Fato | Fonte | Verificado em |
+|---|---|---|
+| {{ex.: o provedor rejeita o parâmetro X com HTTP 400}} | {{doc/teste/probe}} | {{data}} |
 
 ## Mockup de UX (quando a fatia tem UI)
 - **Arquivo:** {{docs/changes/mockups/CHG-NNN-<slug>.md — ou "sem UI"}}

@@ -17,7 +17,9 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 ## E0 — Ler tudo antes de opinar
 
 1. **A história:** o `CHG-NNN` completo — JTBD, contexto, critérios de aceite (incluindo preservação),
-   ambiguidades 5b, e o **mockup de UX** (rotulado construível/aspiracional).
+   ambiguidades **5b** (as perguntas que são suas) e **5c** (os fatos já apurados sobre o mundo
+   externo — consuma prontos, não os re-investigue), e o **mockup de UX** (rotulado
+   construível/aspiracional).
 2. **O contrato de backend (gate duro — continua valendo, nas duas metades):** OpenAPI real (+
    ADRs/tático) para a **forma**, e o **código-fonte do backend** para a **semântica** de todo campo
    que esta fatia vai **interpretar** — unidade, granularidade, janela, causa, ramos de erro do
@@ -73,7 +75,7 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 
 **O commit de congelamento** (`docs(ui): congela spec da fatia CHG-NNN`) entra **antes** do despacho e
 inclui o spec + os stubs + o `api.ts` do corte. Ele faz três trabalhos de uma vez: carimba a versão
-que os dois agents vão ler (PROC-020), coloca o contrato dentro do worktree do agent de teste, e faz
+que os dois agents vão ler, coloca o contrato dentro do worktree do agent de teste, e faz
 o par "spec congelado × correções expostas pela construção" ficar legível no histórico — o segundo
 commit de spec mostra exatamente o que a construção ensinou. **Só artefato: nada de código de
 produção nesse commit**, e a aterrissagem confere.

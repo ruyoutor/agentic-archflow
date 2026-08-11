@@ -14,7 +14,8 @@ Confira contra o `CHG-NNN` em disco (o usuário pode tê-lo editado — o disco 
 - [ ] Critérios de aceite testáveis, **incluindo o de preservação**.
 - [ ] Fatia mínima definida; se épico, histórias sequenciais no backlog e esta marcada.
 - [ ] Ambiguidades de **produto** todas decididas (log de decisões preenchido).
-- [ ] Ambiguidades **técnicas** listadas explicitamente para a builder (seção 5) — nenhuma decidida no chute.
+- [ ] Ambiguidades **técnicas** listadas explicitamente para a builder (seção 5b) — nenhuma decidida no chute.
+- [ ] **Insumos técnicos** apurados no refinamento registrados na 5c (fato + fonte + data), sem decisão de design misturada — é trabalho que a builder não precisa refazer.
 - [ ] Fatia com UI → mockup de UX apensado, rotulado construível/aspiracional, revisado pelo usuário.
 
 Item faltando → volte à fase 1 e feche-o. Não empurre história incompleta pra frente — o retorno do

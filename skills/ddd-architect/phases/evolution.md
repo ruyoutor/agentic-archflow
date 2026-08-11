@@ -14,7 +14,8 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 ## E0 — Ler tudo antes de opinar
 
 1. **A história:** o `CHG-NNN` completo — JTBD, contexto de produto, critérios de aceite (incluindo
-   preservação), fatia, ambiguidades **5b** (as técnicas, que são suas), mockups se houver.
+   preservação), fatia, ambiguidades **5b** (as técnicas, que são suas), **5c** (fatos do mundo
+   externo já apurados no refinamento — consuma prontos, não os re-investigue), mockups se houver.
 2. **O modelo vivo:** `docs/ddd/01..03`, OpenAPI, e o build-log (o que as fatias anteriores tocaram).
 3. **O código na vizinhança da fatia:** o agregado/serviço/use-case/adapters afetados, e seus testes.
    Vá ao código, não só aos docs — doc atrás do código é um achado: registre como divergência/dívida,
@@ -31,7 +32,11 @@ já responde — dúvida que parecia difícil no abstrato muitas vezes já está
    - **Domínio:** agregados/VOs/invariantes tocados. Muda invariante? Novo cálculo? Novo estado?
    - **Aplicação:** use cases/comandos novos ou alterados.
    - **Adapters:** persistência (migração de schema?), http, parsers, integrações.
-   - **Arquitetura:** toca/cria/revisita ADR?
+   - **Arquitetura:** toca/cria/revisita ADR? **Se a fatia toca uma integração externa, revalide as
+     premissas externas datadas dos ADRs adjacentes** — parâmetro ainda suportado? preço/limite ainda
+     valem? condição de disponibilidade ainda existe? Premissa vencida se conserta aqui, com data
+     nova; sem esse passo a descoberta é acidental, e até lá o ADR orienta na direção errada. Premissa
+     sem data nenhuma é achado: date-a agora.
    - **Contrato:** endpoint/campo novo ou alterado — **aditivo ou breaking**.
    - **E explicitamente o que NÃO muda** — a proteção do critério de preservação.
 

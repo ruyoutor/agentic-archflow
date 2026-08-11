@@ -55,7 +55,7 @@
 | Performance percebida | <e.g., tela carrega <2s, ações <500ms> | <usuário declarou / default assumido> |
 | Idioma / i18n | <pt-BR / multilíngue> | ... |
 | Acessibilidade alvo | <WCAG AA / AAA> | ... |
-| Offline | <online-first / offline-capable / offline-first> | ... |
+| Offline | <online-first / offline-capable / offline-first> | **derivado da topologia** (ver Restrições) — não perguntado solto |
 | Multi-tenant visual | <não / sim> | ... |
 | Tema | <light / dark / ambos> | ... |
 | Densidade de informação | <leve / denso> | ... |
@@ -66,6 +66,21 @@
 - **Design system corporativo:** <existe? consumir ou gerar?>
 - **Dispositivo-alvo:** <desktop / mobile responsivo / ambos> — mobile nativo fora de escopo
 - **Browsers suportados:** <default: dois últimos majors de Chrome/Edge/Firefox/Safari>
+
+### Topologia de acesso (obrigatório — entrada das fases 2, 3 e 4)
+
+| Pergunta | Resposta |
+|---|---|
+| Onde o **backend** roda | <serviço hospedado / VPS / máquina em casa / o próprio laptop> |
+| Por qual **rede** o dispositivo o alcança | <internet pública / VPN ou tailnet / rede local> · <HTTP / HTTPS> |
+| O que o torna **indisponível**, e com que frequência | <máquina suspende / túnel cai / sinal some / manutenção> — <frequência esperada> |
+
+**Consequências já conhecidas** (preencher o que se aplicar): estado de indisponibilidade é normal ou
+excepcional? · escrita que falha tem destino (fila/retry)? · fontes e assets self-hosted ou CDN? · há
+**secure context** (`crypto.randomUUID`, service worker, clipboard exigem HTTPS ou `localhost`)?
+
+> Isto **não** é detalhe de deploy: é o fato do mundo do qual o requisito de offline é derivado, e ele
+> decide coisas das fases 3 e 4 que são caras de mudar depois.
 
 ## Cruzamento com DDD
 

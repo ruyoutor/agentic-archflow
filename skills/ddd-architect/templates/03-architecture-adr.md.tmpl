@@ -15,12 +15,20 @@
 
 ## Decisões
 
+> **Formato de cada ADR:** contexto · opções consideradas · decisão · consequências · **premissas
+> externas (com data de verificação)**. A última linha só aparece quando a decisão depende do mundo
+> lá fora — API de terceiro, parâmetro suportado, preço, limite de serviço, versão de runtime. Ela
+> existe porque esse tipo de premissa **apodrece em silêncio**: nada quebra, e o ADR segue orientando
+> na direção errada. Premissa externa sem data é premissa que ninguém sabe se ainda vale.
+
 ### ADR-001: Topologia de deployment
 
 - **Contexto:** ...
 - **Opções consideradas:** monolito modular | services por contexto | híbrido
 - **Decisão:** ...
 - **Consequências:** ...
+- **Premissas externas:** <afirmação sobre o mundo externo> — verificado em <AAAA-MM-DD> · <fonte>
+  (ou "nenhuma")
 
 ### ADR-002: Comunicação inter-contextos
 
@@ -45,6 +53,24 @@ Por edge do mapa de contextos:
 
 - **Stack escolhida:** Go (default) / <override>
 - **Convenções aplicáveis:** ver `templates/stacks/<stack>.md`
+
+### ADR-00N: Constantes de domínio (quando alguma decisão fixa número)
+
+Toda constante numérica que o domínio usa declara **de onde veio** — é o que separa "decidimos
+assim" de "medimos assim", e é a informação que mais protege o leitor futuro.
+
+| Constante | Valor | Origem | Corpus | Distribuição resultante |
+|---|---|---|---|---|
+| <nome> | <valor> | **estimada** ⚠ aguarda calibração \| **calibrada** | <o dado real contra o qual foi calibrada> | p5 / p25 / mediana / p75 / p95 / max |
+
+- **Estimada** carrega a marca explícita de que é a melhor aposta **antes** da calibração — e vira
+  dívida declarada, não número naturalizado.
+- **Calibrada** publica a **distribuição**, não só o valor escolhido: é o que permite ao próximo
+  leitor julgar o corte (ex.: "60 min passa 96% dos casos; 55 passaria 85%") em vez de herdar uma
+  intuição.
+- Registre também **o que mudou** em relação à versão anterior. O exercício de calibrar contra dado
+  real costuma **achar bug de modelagem** (uma contagem que somava `n` onde o certo era `n−1`, por
+  exemplo) — ele não é só ajuste de número, e esse achado merece ficar escrito.
 
 ## Plano de evolução
 

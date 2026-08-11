@@ -45,6 +45,14 @@ Para cada agregado, liste invariantes explicitamente. Eles viram asserts de test
 
 Se você não consegue listar invariantes, o modelo está sub-especificado. Volte ao usuário.
 
+**Invariante que fixa número declara a origem do número.** "Uma sessão não passa de 60 minutos" é
+uma regra com uma constante embutida, e constante sem procedência vira fato naturalizado em duas
+fatias. Marque cada uma como **estimada** (⚠ aguarda calibração — é a melhor aposta com o que se
+sabe hoje) ou **calibrada** (contra que corpus, com a distribuição resultante publicada, não só o
+valor). Quando houver dado real disponível, calibrar é barato e costuma **achar bug de modelagem** —
+é o exercício que revela a contagem que somava `n` onde o certo era `n−1`. O ADR correspondente
+(fase 3) registra a tabela completa.
+
 ### 5. Eventos de domínio
 
 Para cada contexto, liste os eventos emitidos (PedidoCriado, PagamentoConfirmado, EstoqueReservado). Eles serão a superfície de integração na fase 3.

@@ -72,7 +72,7 @@ Instalados em `~/.claude/agents/` (versionados neste repo):
 
 | Agent | Usado em | Papel |
 |---|---|---|
-| `ux-mockup-designer` | fase 1 (opcional, fatia com UI) | mockup de UX product-side, ancorado no design system existente, estruturado pra ser **promovido a spec de componente** pela `ui-architect` |
+| `ux-mockup-designer` | fase 1 (opcional, fatia com UI) | mockup de UX product-side, ancorado no design system existente, estruturado pra ser **promovido a spec de componente** pela `ui-architect`. Meio default ASCII; **modo renderizado (HTML) só por gatilho** — quando a ambiguidade em deliberação é ela própria visual |
 | `feature-loop-acceptance-verifier` | fase 3 de aterrissagem (aceite) | verificação de aceite **independente e read-only** — cego ao build, adversarial, sem poder de editar. Garante "quem decide ≠ quem aprova" pela própria ferramenta |
 
 **Agent faltante — diagnostique antes de prescrever.** `Agent type '<nome>' not found` tem **dois**

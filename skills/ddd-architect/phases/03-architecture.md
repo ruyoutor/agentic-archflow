@@ -65,7 +65,44 @@ Escreva:
 
 Essa seção mantém o ADR honesto sobre o agora vs o depois.
 
-### 7. Escrever o ADR
+### 7. Declarar as premissas externas de cada decisão (com data)
+
+ADR que depende de realidade externa — API de terceiro, parâmetro suportado, preço, limite de
+serviço, versão de runtime, condição de disponibilidade — **apodrece sem emitir sinal**. Nenhum teste
+quebra, nenhum build falha, e o ADR segue parecendo válido enquanto orienta na direção errada. ADR
+obsoleto é pior que ADR ausente: o ausente você sabe que não tem.
+
+Para cada decisão que dependa do mundo externo, registre a premissa **com data de verificação**:
+
+> "O provedor aceita o parâmetro `temperature` — verificado em 2026-07-16."
+
+Duas consequências operacionais:
+- **Premissa externa sem data é premissa que ninguém sabe se ainda vale.** É o sanity check barato:
+  varra o ADR procurando afirmação sobre o mundo lá fora que não tenha carimbo.
+- **A revalidação tem gatilho, não calendário:** toda fatia que toca a integração revalida as
+  premissas dos ADRs adjacentes (fase E1 do modo evolução). Revisão periódica ninguém roda.
+
+### 8. Decidir dependências externas (quando a decisão aparecer)
+
+Sem doutrina, essa decisão se re-litiga inteira a cada vez — e costuma ser decidida contra um zero
+imaginário. A política:
+
+1. **Estabeleça o menu real.** Meça o que a opção "sem lib" custa **de fato**. É o erro mais comum:
+   descobrir que hand-roll ainda arrasta 2 módulos e 12 dependências indiretas muda a comparação —
+   "sem dependência" muitas vezes nem está no menu.
+2. **Aceite quando** a lib encapsula complexidade essencial ou risco de correção (cripto, protocolo,
+   parsing, formato) **e** a procedência é primária/padrão-de-fato **e** ela entra **confinada num
+   adapter atrás de uma porta**.
+3. **Rejeite quando** falta qualquer uma das três — sobretudo se entraria no domínio ou na aplicação.
+4. **Declare o custo em número** (módulos linkados, superfície de CVE, peso), não em impressão.
+5. **Assimetria LLM-first, explícita — e é regra de bolso, não fato:** código escrito tem custo
+   *recorrente* de leitura, verificação e manutenção, o que desloca o ponto de equilíbrio a favor da
+   lib em relação à heurística tradicional "evite dependências". **Desloca, não elimina.**
+
+Regra de bolso: *quanto mais perto do domínio, mais alta a barra; quanto mais essencial a
+complexidade, mais baixa.* **Dependência no domínio não é dívida, é hipoteca.**
+
+### 9. Escrever o ADR
 
 Use `templates/03-architecture-adr.md.tmpl`. Salve em `docs/ddd/03-architecture.md`. Cada decisão tem: contexto, opções consideradas, decisão, consequências. Apresente e pause.
 

@@ -72,12 +72,27 @@ Se você está descrevendo telas e cliques, parou de fazer jornada e começou fl
 - **Performance percebida** — tela carrega em <Xs, ação responde em <Xs
 - **Idioma e i18n** — quais idiomas, default
 - **Acessibilidade alvo** — WCAG nível (AA é base razoável; AAA quando há obrigação legal)
-- **Offline / conectividade intermitente** — precisa funcionar sem rede? sincroniza depois?
+- **Offline / conectividade intermitente** — **derive, não pergunte solto.** A pergunta correta não é
+  *"precisa funcionar sem rede?"* (isso é preferência, e quase todo usuário responde "não, tudo bem
+  exigir rede" — pensando na internet, não no túnel que liga o celular dele ao servidor). A pergunta é:
+  **"dada a topologia levantada no passo 6, com que frequência o servidor não estará lá — e o que o
+  usuário está fazendo quando isso acontecer?"** A frequência esperada de indisponibilidade é o
+  insumo; "precisa de offline" é a conclusão.
 - **Multi-tenant** — visual diferenciado por cliente?
 - **Tema** — light/dark/ambos
 - **Densidade de informação** — dashboard denso (operacional) vs experiência leve (consumer)?
 
-Se o usuário não declarou nada explícito, registre os defaults razoáveis (português-BR, WCAG AA, online-first, single-tenant visual, light theme) **como suposições** no artefato — não como decisão silenciosa.
+Se o usuário não declarou nada explícito, registre os defaults razoáveis (português-BR, WCAG AA, single-tenant visual, light theme) **como suposições** no artefato — não como decisão silenciosa.
+
+**O default de offline é condicional, não fixo:**
+- backend é **serviço hospedado**, alcançado pela internet pública → `online-first`;
+- backend é **auto-hospedado** (laptop, VPS pessoal, máquina em casa, acesso por túnel/VPN) → **a
+  indisponibilidade é cenário normal, e vira estado desenhado** — não erro genérico. Escrita que
+  falha precisa de destino (fila, retry declarado), e todo estado de erro precisa de saída na tela.
+
+`online-first` é seguro em SaaS e **falso em qualquer topologia auto-hospedada** — que é justamente o
+caso mais comum de projeto pessoal, o tipo de projeto em que esta skill mais roda. Errar aqui é caro:
+a correção chega depois de o modelo de dados do cliente já estar escrito.
 
 ### 6. Levantar restrições
 
@@ -85,6 +100,15 @@ Se o usuário não declarou nada explícito, registre os defaults razoáveis (po
 - **Design system corporativo** a consumir
 - **Dispositivo-alvo** — default web responsivo (desktop + mobile). Mobile nativo está fora desta skill.
 - **Browsers suportados** — default: dois últimos majors de Chrome/Edge/Firefox/Safari
+- **Topologia de acesso — obrigatório, uma linha basta:**
+  - **onde o backend roda** (serviço hospedado? VPS? máquina na casa do usuário? o próprio laptop?);
+  - **por qual rede o dispositivo o alcança** (internet pública? VPN/tailnet? rede local? HTTP ou HTTPS?);
+  - **o que o torna indisponível** (a máquina suspende, o túnel cai, o sinal some, há janela de manutenção) e **com que frequência**.
+
+  Se `docs/ddd/` existe, veja se a topologia já está decidida lá (é fato do sistema, não da UI) e
+  **consuma em vez de perguntar de novo**. Registre no artefato: ela é entrada das fases 2, 3 e 4, não
+  detalhe de deploy — é o que decide fonte tipográfica self-hosted × CDN, se `crypto.randomUUID()`
+  existe (só em secure context), o que fazer com escrita que falha, e metade dos estados de erro.
 
 ### 7. Escrever o artefato
 
@@ -105,7 +129,8 @@ Se você não consegue classificar um item (restrição vs decisão, ou pra qual
 - **Persona de novela.** Maria, 32 anos, mãe de dois, gosta de café. Nada disso ajuda a desenhar UI. Persona = papel funcional + contexto de uso.
 - **JTBD = feature.** "Usar a tela de pedidos" não é JTBD; é descrição de UI. JTBD descreve a intenção e o motivo.
 - **Pular cruzamento com DDD quando ele existe.** Atores e use cases do DDD são input direto da fase 1. Ignorar é descartar trabalho já feito e arriscar incoerência.
-- **Inventar requisitos não declarados.** Se o usuário não disse que precisa de offline, não escreva "requisito: offline-first". Marque como decisão pendente.
+- **Inventar requisitos não declarados.** Se o usuário não disse, não escreva como se ele tivesse dito — marque como decisão pendente. **Mas cuidado com o inverso:** requisito que **decorre de um fato do mundo** (a topologia de acesso) não é invenção, é dedução, e omiti-lo é que seria o erro. Se o servidor mora no laptop do usuário e o celular chega por túnel, "servidor indisponível" é cenário **normal** — ele tendo dito ou não.
+- **Perguntar a conclusão em vez do fato.** *"Precisa de offline?"*, *"precisa ser rápido?"* são perguntas de **preferência**, e voltam respondidas como preferência. Quando existe um fato do mundo que determina a resposta — onde o servidor mora, por que rede o dispositivo chega nele, o que o usuário está fazendo na hora —, **pergunte o fato e derive o requisito**.
 - **Cobrir todas as jornadas.** 10 jornadas iguais escondem as 2 críticas. Foque nas decisivas.
 - **Desenhar telas.** Telas são fase 2. Se você está dizendo "abre o modal", parou de fazer discovery.
 - **Inflar personas.** Sistema pequeno com um único tipo de usuário não precisa de 5 personas. Uma é OK.
