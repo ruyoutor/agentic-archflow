@@ -75,6 +75,12 @@ Instalados em `~/.claude/agents/` (versionados neste repo):
 | `ux-mockup-designer` | fase 1 (opcional, fatia com UI) | mockup de UX product-side, ancorado no design system existente, estruturado pra ser **promovido a spec de componente** pela `ui-architect`. Meio default ASCII; **modo renderizado (HTML) só por gatilho** — quando a ambiguidade em deliberação é ela própria visual |
 | `feature-loop-acceptance-verifier` | fase 3 de aterrissagem (aceite) | verificação de aceite **independente e read-only** — cego ao build, adversarial, sem poder de editar. Garante "quem decide ≠ quem aprova" pela própria ferramenta |
 
+**Instrução que depende de parâmetro de tool nomeia o parâmetro — ou é decoração.** Pedir em prosa que
+o agent rode em tal modelo ou isolamento não tem efeito nenhum se `model`/`isolation` não forem
+passados na chamada da tool `Agent`: o agent herda o default da sessão, sem erro e sem aviso. É a
+mesma lição de *"separe o julgamento pela ferramenta, não pela promessa"*, aplicada a capacidade em vez
+de permissão.
+
 **Agent faltante — diagnostique antes de prescrever.** `Agent type '<nome>' not found` tem **dois**
 modos de falha, com remediações diferentes e incompatíveis. Rode `ls ~/.claude/agents/` **antes** de
 reportar: **arquivo ausente** → instalar (estão em `agents/` no repo da skill); **arquivo presente,

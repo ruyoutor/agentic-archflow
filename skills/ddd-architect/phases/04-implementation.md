@@ -86,6 +86,24 @@ Campos mínimos por sub-fase:
 
 Não pule. Não deixe pro fim. Build log atualizado é precondição pra propor commit.
 
+**Medição registrada declara validade.** Número de smoke/probe que entra no build log (ou em qualquer
+artefato) vai no formato *valor · como foi medido · o que invalida usar isto como proxy*. Um custo
+medido por um harness que embute overhead próprio, por exemplo, é correto **e inválido** como proxy do
+custo por chamada direta — sem a ressalva, o próximo leitor projeta em cima e erra por múltiplos.
+
+## Fechamento — destilar, promover, rotear (não opcional)
+
+O aprendizado mais caro da fase 4 é o que nasceu de bug ou de divergência entre os agents, e ele vive
+no contexto da sessão — que **não sobrevive à troca de chat**. Ao fechar a fase (ou um corte grande):
+
+1. **Destilar** → `docs/ddd/05-convencoes-de-implementacao.md`: o que virou convenção, o que nasceu de
+   bug, o que divergiu. Cada item com **o problema concreto que resolveu**. Entrada obrigatória do
+   próximo corte/fatia.
+2. **Promover** → `docs/process/melhorias-de-processo.md`: o que é genérico sobe, com evidência.
+   *Convenção que cita arquivo do projeto fica; convenção que cita classe de defeito sobe.*
+3. **Rotear** → achado que exige trabalho futuro vira item de inbox em `docs/changes/`, não linha de
+   build log — ninguém tria pelo build log.
+
 ## Regras gerais para subagents
 
 A skill usa **agents dedicados** (não `general-purpose`) para o paralelismo de testes ∥ código:

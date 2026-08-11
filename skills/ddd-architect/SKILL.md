@@ -84,6 +84,18 @@ A fase 4 despacha agents dedicados em paralelo (não `general-purpose`). Eles de
 
 Os agents são versionados junto com a skill (mesmo repo).
 
+**Se o cumprimento de uma instrução depende de um parâmetro de tool, a instrução nomeia o parâmetro —
+ou é decoração.** "Despache ambos em Sonnet" não garante nada: sem `model` na chamada da tool `Agent`,
+o agent herda o modelo da sessão — sem erro, sem aviso, e a instrução parece cumprida. Vale para
+`model`, `isolation`, `subagent_type` e execução em background.
+
+**`isolation: "remote"` tem uma pré-condição silenciosa: o estado que o agent vai ler precisa existir
+no remoto.** Antes de despachar remoto, verifique e **reporte**: (a) a branch tem upstream; (b) `HEAD`
+está publicado; (c) os artefatos que o agent precisa ler (tático, contratos) estão **rastreados e
+commitados**. Se qualquer um falhar, **apresente a escolha ao usuário** (publicar × rodar local) em vez
+de despachar — o modo de falha não é um erro, são agents trabalhando contra a árvore errada. Publicar é
+ação externa: decisão humana, nunca passo automático.
+
 **Agent faltante — diagnostique antes de prescrever.** `Agent type '<nome>' not found` tem **dois**
 modos de falha, com remediações diferentes e incompatíveis. Rode `ls ~/.claude/agents/` **antes** de
 reportar:

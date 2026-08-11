@@ -99,6 +99,30 @@ de vazamento, não de sucesso** — o verde é da reconciliação, que é do orq
 ## 4.Z — Smoke
 Suíte completa (`vitest run`) + build + verificação visual ao vivo da app inteira contra o backend.
 
+## Fechamento de corte — destilar, promover, rotear (não opcional)
+
+O conhecimento mais caro de um corte é **o que nasceu de bug**, e ele vive no contexto da sessão e
+nos commits — lugares que **não sobrevivem à troca de chat**. Como cada corte roda num chat próprio,
+o vazamento é estrutural, não acidental. Três etapas distintas:
+
+1. **Destilar** → `docs/ui/05-convencoes-de-implementacao.md` (crie se não existir): o que virou
+   convenção, o que nasceu de bug, o que divergiu entre os agents. Cada item registra **o problema
+   concreto que resolveu** — sem caso concreto é preferência, não convenção. O arquivo é **entrada
+   obrigatória** do corte seguinte.
+2. **Promover** → `docs/process/melhorias-de-processo.md`: o que é **genérico** sobe, com evidência.
+   Critério de fronteira: *convenção que cita um arquivo do projeto fica; convenção que cita uma
+   classe de defeito sobe.* É o que impede a skill de congelar na versão de antes dos bugs enquanto o
+   projeto melhora.
+3. **Rotear** → achado que exige trabalho futuro vira **item de inbox** (`docs/changes/`), não linha
+   de build-log: **ninguém tria pelo build-log**. Vale inclusive para defeito de front, e inclusive
+   quando o corte consertou numa tela e não nas outras. Gatilho: escreveu "pendência", "backport",
+   "não tocado neste corte"? É item de inbox.
+
+**Medição registrada declara validade.** Número de smoke/probe que entra em qualquer artefato vai no
+formato *valor · como foi medido · o que invalida usar isto como proxy*. Sem a ressalva, todo número
+medido é uma armadilha esperando o próximo leitor — que costuma ser um agent sem o contexto de quando
+a medição foi feita.
+
 ## Regras
 - Cada elemento de tela rastreia a um campo do contrato (proveniência no build-log).
 - Mockup aspiracional que excede o backend → demanda registrada (`docs/ddd/` backlog), não gambiarra.

@@ -16,7 +16,9 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 1. **A história:** o `CHG-NNN` completo — JTBD, contexto de produto, critérios de aceite (incluindo
    preservação), fatia, ambiguidades **5b** (as técnicas, que são suas), **5c** (fatos do mundo
    externo já apurados no refinamento — consuma prontos, não os re-investigue), mockups se houver.
-2. **O modelo vivo:** `docs/ddd/01..03`, OpenAPI, e o build-log (o que as fatias anteriores tocaram).
+2. **O modelo vivo:** `docs/ddd/01..03`, OpenAPI, o build-log (o que as fatias anteriores tocaram)
+   e **`05-convencoes-de-implementacao.md`, leitura obrigatória** — os padrões destilados das fatias
+   anteriores, cada um resolvendo um bug concreto. Ignorá-los recria defeito já pago.
 3. **O código na vizinhança da fatia:** o agregado/serviço/use-case/adapters afetados, e seus testes.
    Vá ao código, não só aos docs — doc atrás do código é um achado: registre como divergência/dívida,
    não silencie.
@@ -110,10 +112,23 @@ O modelo vivo é atualizado **por quem construiu**, agora — não "depois", nã
    · por quê`. Se o artefato ainda não tem a seção, crie-a no rodapé.
 3. **Build-log:** seção da fatia (modo evolução), com calibragem, resultados de build/test, arquivos
    tocados, decisões e ajustes pós-review.
-4. **Relatório de entrega** (no chat + apontado no CHG): diff resumido, footprint **real** vs.
+4. **Destilar, promover, rotear — etapa terminal, não opcional.**
+   - **Destilar:** escreva em `docs/ddd/05-convencoes-de-implementacao.md` (crie se não existir) o que
+     a fatia ensinou — o que virou convenção, **o que nasceu de bug**, o que divergiu entre os agents
+     paralelos —, cada item com **o problema concreto que resolveu**. O artefato é **entrada
+     obrigatória** do E0 da próxima fatia. Isso existe porque o aprendizado mais caro vive no contexto
+     da sessão e nos commits, que **não sobrevivem à troca de chat** — e cada fatia roda num chat novo.
+   - **Promover:** o que é genérico sobe para `docs/process/melhorias-de-processo.md`, com evidência.
+     Critério: *convenção que cita um arquivo do projeto fica; convenção que cita uma classe de defeito
+     sobe.* Sem isso o projeto melhora e a skill congela.
+   - **Rotear:** achado que exige trabalho futuro e que a fatia decidiu não consertar vira **item de
+     inbox** em `docs/changes/`, não linha de build-log — ninguém tria pelo build-log. Gatilho: escreveu
+     "pendência", "dívida", "não tocado nesta fatia"? É item de inbox.
+
+5. **Relatório de entrega** (no chat + apontado no CHG): diff resumido, footprint **real** vs.
    previsto, resultados da suíte, revisões rodadas e achados. Status do CHG → `construída`.
-5. **PARE. Sem commit.** Aterrissagem (aceite independente, auditoria, commit) é da `feature-loop`,
-   com o usuário como autoridade de merge.
+6. **PARE. Sem commit de entrega.** Aterrissagem (aceite independente, auditoria, commit) é da
+   `feature-loop`, com o usuário como autoridade de merge.
 
 ## Regras
 

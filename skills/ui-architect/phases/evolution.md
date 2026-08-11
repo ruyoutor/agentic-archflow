@@ -32,7 +32,9 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
      compilação na hora. Se o ajuste do contrato exceder o escopo da fatia, é demanda registrada, não
      contorno no front.
 3. **O modelo vivo de UI:** `docs/ui/03-design-system.md` (tokens, catálogo, specs), `02-ia-flows.md`,
-   build-log.
+   build-log — e **`05-convencoes-de-implementacao.md`, leitura obrigatória**: são os padrões
+   destilados das fatias anteriores, cada um resolvendo um bug concreto. Ignorá-los recria defeito já
+   pago.
 4. **O código na vizinhança:** os componentes/telas/hooks que a fatia toca, e seus testes — inclusive
    os `data-testid`/copy/roles que testes existentes assertam (é superfície contratada).
 5. **A stack:** `templates/stacks/<stack>.md` (default `vite-react-ts`).
@@ -103,9 +105,39 @@ Registre a calibragem no build-log — é a lição da próxima fatia.
 2. **Histórico de revisões:** entrada `{{data}} · CHG-NNN · o que mudou · por quê` em cada artefato
    tocado (crie a seção no rodapé se não existir).
 3. **Build-log:** seção da fatia (modo evolução), com calibragem, proveniência, resultados.
-4. **Relatório de entrega:** diff resumido, footprint real vs. previsto, suíte + build, screenshot ao
+4. **Destilar — etapa terminal, não opcional.** Antes do relatório, escreva no artefato de convenções
+   do projeto (`docs/ui/05-convencoes-de-implementacao.md`; crie se não existir) o que esta fatia
+   ensinou: **o que virou convenção, o que nasceu de bug, o que divergiu entre os agents paralelos**.
+   Duas propriedades obrigatórias:
+   - cada convenção registra **o problema concreto que resolveu** (com `arquivo:linha` ou o commit) —
+     preferência sem caso concreto não é convenção, é gosto;
+   - o artefato é **entrada obrigatória** do E0 da próxima fatia, não leitura opcional.
+
+   > **Por que isto é passo do fluxo e não bom senso:** o conhecimento mais caro que a fatia produz é
+   > o que nasceu de bug, e ele vive no contexto da sessão e nos commits — **lugares que não
+   > sobrevivem à troca de chat**. Cada fatia roda num chat próprio, então o vazamento é estrutural.
+   > A existência do artefato **não** gera a etapa: já aconteceu de o arquivo existir, ser lido como
+   > entrada, e a fatia fechar sem destilar nada — a lição mais cara só entrou porque o usuário pediu,
+   > depois do commit.
+
+5. **Promover — o que é genérico sobe.** Distinto da destilação: pergunte, de cada convenção nova, se
+   ela vale **para qualquer projeto** ou só para este. Critério de fronteira: *convenção que cita um
+   arquivo do projeto fica; convenção que cita uma **classe de defeito** sobe.* O que sobe vai para
+   `docs/process/melhorias-de-processo.md` (crie se não existir) **com evidência** — arquivo, commit
+   ou bug concreto —, para ser colhido depois no repo das skills.
+   Sem esta etapa o projeto fica cada vez melhor e a skill congela na versão de antes dos bugs: o
+   próximo projeto começa do template e revive defeito já pago, escrito e a um diretório de distância.
+
+6. **Rotear achados que exigem trabalho futuro.** Achado que a fatia decidiu **não** consertar vai
+   para o inbox (`docs/changes/`) como demanda — **inclusive quando é de front, e inclusive quando a
+   fatia o consertou numa tela e não nas outras**. O build-log registra a **decisão**; ele nunca
+   substitui o item de inbox, porque **ninguém tria pelo build-log** — ele é narrativa da fatia.
+   *Gatilho barato:* toda vez que você escrever "pendência", "divergência declarada", "backport" ou
+   "não tocado nesta fatia", isso é um item de inbox esperando ser escrito.
+
+7. **Relatório de entrega:** diff resumido, footprint real vs. previsto, suíte + build, screenshot ao
    vivo quando o backend estiver no ar. Status do CHG → `construída`.
-5. **PARE. Sem commit.** Aterrissagem é da `feature-loop`.
+8. **PARE. Sem commit de entrega.** Aterrissagem é da `feature-loop`.
 
 ## Regras
 

@@ -94,6 +94,34 @@ com as decisões de produto como *recomendações pendentes de aprovação* (`ag
 aprova em batch quando quiser, e puxa cards `pronta para desenvolvimento` conforme o tempo aparece.
 Prompts no [`KICKOFF.md`](./KICKOFF.md), seção "Modo PO independente".
 
+## Como estas skills evoluem (a colheita)
+
+As skills não melhoram sozinhas: elas melhoram porque um projeto real esbarrou em algo. O caminho tem
+**três hops**, e cada um tem dono declarado — o segundo e o terceiro são os que costumam falhar em
+silêncio:
+
+| Hop | Onde acontece | Dono | Artefato |
+|---|---|---|---|
+| **Destilar** — o que a fatia ensinou | no projeto, ao fechar cada fatia/corte | a builder (etapa terminal da E3 / fase 4) | `docs/<área>/05-convencoes-de-implementacao.md` |
+| **Promover** — o que é genérico | no projeto, na mesma etapa | a builder | `docs/process/melhorias-de-processo.md` |
+| **Colher** — o que vira skill | **aqui**, neste repo | você, quando quiser | as skills, os templates, os agents |
+
+**Critério de fronteira entre destilar e promover:** *convenção que cita um arquivo do projeto **fica**
+no projeto; convenção que cita uma **classe de defeito** sobe.* Sem o segundo hop, o projeto que serve
+de campo de prova fica cada vez melhor e a skill congela na versão de antes dos bugs — o próximo
+projeto começaria do template e reviveria defeito já pago, escrito, e a um diretório de distância.
+
+**A regra que mantém o `melhorias-de-processo.md` útil: todo item cita evidência.** Um arquivo com
+linha, um commit, um bug que aconteceu, uma decisão que teve de ser tomada do zero por falta de
+doutrina. Item sem evidência é preferência disfarçada de melhoria. Item colhido vira
+`status: canonizado` com a referência de onde foi aplicado — **não se apaga**: o histórico de por que
+a skill é como é vale mais que a limpeza. Item que se prove errado vira `descartado`, **com o motivo**
+(errar sobre processo é dado).
+
+Para colher: abra este repo apontando o `melhorias-de-processo.md` do projeto e trabalhe por
+**mecanismo**, não item a item — achados distintos costumam ser sintomas da mesma causa, e a correção
+por mecanismo é mais curta e mais forte que 20 parágrafos avulsos.
+
 ## Estrutura do repo
 
 ```

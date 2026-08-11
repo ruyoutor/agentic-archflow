@@ -70,6 +70,7 @@ Após cada fase:
 - **Os artefatos são o contrato entre fases.** A fase N+1 nunca usa informação da fase N que não esteja escrita no artefato. Se o artefato está vago, conserte o artefato — não compense na próxima fase.
 - **Não modifique artefatos de DDD.** Se identificar gap (ex.: JTBD sem use case correspondente, tela que precisa de comando ausente no tático, ou **capacidade que o backend não expõe** — campo, endpoint, série de dados), sinalize ao usuário em vez de inventar. Gaps de DDD e de capacidade são consertados via `ddd-architect` / backlog de backend, não via `ui-architect`.
 - **Todo elemento de tela rastreia a uma capacidade do contrato (proveniência).** Cada métrica/componente do spec carrega de onde vem (ex.: `GET /api/portfolio → absoluteDifference`). O que não tem fonte no contrato é marcado `(sem fonte no backend)` — vira gap explícito, **nunca renderizado fingindo existir**. Esta flag é **informativa** (sinaliza, não bloqueia o fluxo).
+- **Achado que exige trabalho futuro vira demanda no inbox — inclusive quando é da própria UI.** As regras de roteamento cobrem bem o que é do backend (gap de capacidade, mockup aspiracional); o buraco é o defeito que a fatia encontra **na UI já construída** e decide, corretamente, não consertar por estar fora de escopo. Ele vai para `docs/changes/` como demanda, **inclusive quando a fatia o consertou numa tela e não nas outras**. Declarar no build-log é honestidade, mas não substitui: **ninguém tria pelo build-log** — ele é narrativa da fatia. O que se perde assim é sempre defeito conhecido em tela já commitada, a categoria mais barata de consertar e a mais fácil de esquecer.
 - **Aspiracional vs. construível.** Mockups que exploram a UX ideal são bem-vindos, mas devem ser **rotulados**: *construível* = preso ao contrato, é o que a fase 4 implementa; *aspiracional* = pode exceder o backend, desde que marcado. Todo excesso de um mockup aspiracional vira **demanda registrada** (backlog de `docs/ddd/` ou `ddd-architect`), não gambiarra no front. Nunca apresente um aspiracional como se fosse construível.
 - **Seja explícito sobre incerteza.** Ao propor um modelo, decisão de IA ou componente, liste alternativas consideradas e o porquê da escolha. Tradeoffs vão no artefato, não só na conversa.
 - **Dependência nova segue a mesma política do backend** (`ddd-architect/phases/03-architecture.md`, passo 8), com as barras do front: **estabeleça o menu real** (o que custa *de fato* não usar a lib — quase nunca é zero); **aceite** quando encapsula complexidade essencial ou risco de correção, a procedência é primária/padrão-de-fato, e ela fica confinada num módulo próprio; **declare o custo em número** — aqui é peso no bundle e superfície de CVE **transitiva**, não módulos linkados. A barra sobe conforme a proximidade do núcleo: lib que entra num componente é diferente de lib que entra na camada de dados ou no formato do que se persiste.
@@ -90,6 +91,21 @@ A fase 4 despacha agents dedicados em paralelo (não `general-purpose`). Eles de
 Os dois rodam **em paralelo, cegos um pro outro**, e convergem pelo **spec de componente**
 (superfície testável: props, estados, copy, `data-testid`/roles) + os tipos da OpenAPI +
 as signatures dos hooks de `api.ts`. Os agents são versionados junto com a skill (mesmo repo).
+
+**Se o cumprimento de uma instrução depende de um parâmetro de tool, a instrução nomeia o parâmetro —
+ou é decoração.** Escrever "despache ambos em Sonnet" não garante nada: sem `model` na chamada da tool
+`Agent`, o agent herda o modelo da sessão, e ninguém percebe — não há erro, não há aviso, a instrução
+parece cumprida. Vale para `model`, `isolation`, `subagent_type` e execução em background. É a mesma
+classe de falha que a regra *"separe o julgamento pela ferramenta, não pela promessa"* nomeia para
+permissão, aplicada a **capacidade**.
+
+**`isolation: "remote"` tem uma pré-condição silenciosa: o estado que o agent vai ler precisa existir
+no remoto.** Antes de despachar remoto, verifique e **reporte**: (a) a branch tem upstream; (b) `HEAD`
+está publicado; (c) os artefatos que o agent precisa ler (specs, stubs, contratos) estão **rastreados
+e commitados**. Se qualquer um falhar, **apresente a escolha ao usuário** (publicar × rodar local) em
+vez de despachar — a falha aqui não é um erro, são dois agents produzindo trabalho plausível contra a
+árvore errada. E satisfazer a pré-condição exige push, que é ação externa: **decisão humana, nunca
+passo automático**.
 
 **Agent faltante — diagnostique antes de prescrever.** `Agent type '<nome>' not found` tem **dois**
 modos de falha, com remediações diferentes e incompatíveis. Rode `ls ~/.claude/agents/` **antes** de

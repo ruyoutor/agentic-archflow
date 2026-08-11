@@ -64,6 +64,8 @@ OpenAPI não sair sozinha:
 [ ] UI 4.0 — fundação (scaffold, tokens→tailwind, types da OpenAPI)
 [ ] UI 4.1..N — cortes verticais (code-gen + test-gen em paralelo)
 [ ] UI 4.Z — smoke (build + suíte + verificação ao vivo)
+[ ] docs/<área>/05-convencoes-de-implementacao.md — destilado dos cortes (entrada obrigatória do próximo)
+[ ] docs/process/melhorias-de-processo.md — o que é genérico, pra colher no repo das skills
 ```
 
 ## 5. Dicas (aprendidas na prática)
@@ -77,6 +79,11 @@ OpenAPI não sair sozinha:
 - As lições já estão embutidas nos agents/templates: âncora de toast no spec, formulário é
   assíncrono (await/waitFor), atualizar o mock do pai ao montar filho novo, datas de calendário em UTC.
 - **Commit por fase/corte**; build + testes antes (regra global).
+- **Feche cada corte destilando.** O aprendizado que veio de bug vive no contexto da sessão e nos
+  commits, e nenhum dos dois sobrevive à troca de chat — e o corte seguinte roda num chat novo. As
+  builders têm a etapa; o que ela produz (`05-convencoes-de-implementacao.md`) é **leitura obrigatória**
+  do corte seguinte, e o que for genérico sobe pro `docs/process/melhorias-de-processo.md` para ser
+  colhido no repo das skills (ver "Como estas skills evoluem" no README). Todo item cita evidência.
 
 ## 6. Depois da v1 — regime permanente (`feature-loop`)
 
