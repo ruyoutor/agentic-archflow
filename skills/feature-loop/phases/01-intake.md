@@ -38,13 +38,40 @@ desta fase é um `CHG-NNN` que uma builder consegue pegar e responder sozinha "o
    demanda é um **épico**: liste as histórias sequenciais no backlog e marque qual é esta. Evite fatia
    que só entrega "metade da camada" (ex.: só backend sem nada observável).
 
-8. **Separar as ambiguidades em dois montes** (seção 5 do spec):
+8. **Separar as ambiguidades em três montes** (seção 5 do spec):
    - **De produto** ("é esse o corte certo?", "o que o usuário espera ver quando X?") — deliberadas
      **aqui**, como sparring partner: traga opções, exponha trade-offs, recomende. O resíduo vira
      entrada no log de decisões do CHG (pergunta → opções pesadas → decisão → porquê).
-   - **Técnicas/de domínio** ("o que entra no cálculo quando filtro X?", "isso muda invariante?") —
-     **não decida e não chute**: registre-as explicitamente **para a builder responder** na análise
-     de impacto, com o código à mão. Listá-las bem é metade do trabalho da triagem.
+   - **Técnicas** ("o que entra no cálculo quando filtro X?", "isso muda invariante?", "onde vive
+     esse estado?") — **não decida e não chute**: registre-as explicitamente **para a builder
+     responder** na análise de impacto, com o código à mão. Listá-las bem é metade do trabalho da
+     triagem.
+   - **De domínio/matéria** ("esse conceito existe na área?", "um ciclo de treino deveria ter fim?",
+     "entre A e B, o que a literatura diz?") — **NÃO são da builder.** A builder tem o código à mão,
+     não o conhecimento do assunto; despachá-las para ela é pedir chute com outro chapéu. Se o
+     projeto tiver um **agent especialista de domínio** (ver passo 8b), despache. Se não tiver,
+     registre na 5b como hoje e **marque que é dúvida de matéria, não de engenharia** — para não
+     induzir a builder a inventar.
+
+   > **Como distinguir domínio de técnica, quando não estiver óbvio:** pergunte-se se a resposta
+   > mudaria caso o sistema fosse escrito em outra linguagem, ou não existisse. Se mudaria, é
+   > técnica. Se a resposta seria a mesma para qualquer software do ramo — ou para nenhum software —
+   > é domínio.
+
+8b. **Consultar o especialista de domínio** (quando o passo 8 produziu ambiguidade de matéria **e**
+    o projeto tem o agent). Despache passando: a pergunta com o trecho do CHG onde ela aparece, o
+    caminho do corpus (`docs/references/`) e o glossário/mini-mundo. Ele devolve um parecer em
+    `docs/references/pareceres/PAR-NNN-<slug>.md` com **veredito, mecanismo, citação rastreável,
+    condição de inversão** e — crucialmente — **o que fica na mão do PO**.
+
+    Três cuidados:
+    - **O parecer não decide produto.** Se ele disser "o domínio não determina isso", isso vira
+      ambiguidade **de produto** e volta ao passo 8, primeiro monte, para ser deliberada com o
+      usuário. Converter paralisia em decisão consciente é o principal serviço do especialista.
+    - **Referencie o parecer no CHG**, junto da ambiguidade que ele resolveu. O card fica auditável
+      e a decisão, rastreável meses depois.
+    - **Ambiguidade de domínio pode não caber nesta fatia.** Se a resposta revelar um gap de
+      modelagem, isso é achado — vai para o inbox ou vira card próprio, não incha a fatia corrente.
 
 9. **Mockup de UX (quando a fatia tem superfície de UI).** Despache o agent **`ux-mockup-designer`**
    passando: caminho do CHG, `docs/ui/` (design system, specs, telas existentes) e o contrato OpenAPI.
