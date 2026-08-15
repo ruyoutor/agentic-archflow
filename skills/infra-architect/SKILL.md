@@ -1,0 +1,103 @@
+---
+name: infra-architect
+description: "Desenha, constrói E EVOLUI a infraestrutura de produção de um sistema já construído — deploy, rede, dados, entrega, observabilidade e o pipeline CI/CD do app — tratando CUSTO como força arquitetural de primeira classe, no mesmo nível de confiabilidade, escala e segurança. Greenfield: da v1 construída à produção via perfil operacional (tráfego, janela de uso, SLO, orçamento) → topologia & custo (ADR com a conta estimada ANTES de existir infra) → implementação (Terraform + Dockerfile + pipeline) → guard-rails de custo; artefatos versionáveis em docs/infra/. MODO EVOLUÇÃO (brownfield): recebe um CHG-NNN da feature-loop cuja fatia toca infra e responde 'o que muda?' e 'quanto isso adiciona por mês?' (análise de impacto com delta de custo e checkpoint humano duro) antes de construir cirurgicamente — sem commit de entrega (a aterrissagem é da feature-loop). Responde 'quanto custa, por que custa, e o que se faz a respeito' com preço de fonte viva, nunca de memória. Triggers: 'colocar X em produção', 'desenhar a infra de Y', 'quanto vai custar rodar isso', 'reduzir a conta da AWS deste sistema', 'criar o pipeline de deploy', 'trabalhar a fatia CHG-NNN em modo evolução', ou invocação explícita da skill. v1: AWS + Terraform apenas, sem override de plataforma."
+---
+
+# infra-architect
+
+Leva um sistema já construído até produção em quatro fases checkpointadas — e **evolui** infra já provisionada em fatias, no modo evolução. Cada fase produz um artefato em `docs/infra/` (no projeto target, não na skill). É a terceira perna do arranque (backend → frontend → **produção**).
+
+A diferença desta skill pra uma skill de deploy: ela sabe provisionar **e** responder *"quanto custa, por que custa, e o que se faz a respeito"*. Duas perguntas ortogonais organizam toda a decisão:
+
+- **o quê** provisionar — evitar (design-time) > mitigar (run-time) > enxergar (contínuo);
+- **por quanto tempo ligado** — `custo = preço por hora × horas ligadas`, e o segundo fator costuma ter alavancagem maior que o primeiro.
+
+O design completo que esta skill implementa está em `docs/design/infra-architect.md` no repo da skill.
+
+## Fluxo
+
+Dois modos:
+
+**Greenfield** (da v1 construída à produção):
+
+| Fase | Método | Artefato |
+|---|---|---|
+| 1. Perfil operacional | `phases/01-operational-profile.md` | `docs/infra/01-operational-profile.md` |
+| 2. Topologia & custo | `phases/02-topology.md` *(a implementar)* | `docs/infra/02-topology.md` — ADR com a conta estimada |
+| 3. Implementação | `phases/03-implementation.md` *(a implementar)* | Terraform + Dockerfile + pipeline + `docs/infra/03-build-log.md` |
+| 4. Guard-rails de custo | `phases/04-cost-guardrails.md` *(a implementar)* | budgets, alertas, tagging, schedules + seção no artefato 2 |
+
+A fase 3 se organiza em sub-fases sequenciais (3.0 fundação → 3.1 rede → 3.2 dados → 3.3 compute & entrega → 3.4 pipeline & observabilidade). Diferente das irmãs, **não** são cortes verticais: infra tem dependência real entre camadas.
+
+**Evolução** (brownfield — entrada é um `CHG-NNN` da `feature-loop` cuja fatia toca infra):
+
+| Fase | Método | Saída |
+|---|---|---|
+| E1. Impacto **com delta de custo** | `phases/evolution.md` *(a implementar)* | seções do CHG + "essa fatia adiciona/remove ~US$ X/mês" (**checkpoint humano duro**) |
+| E2. Construção cirúrgica | `phases/evolution.md` *(a implementar)* | diff de Terraform/pipeline, `plan` limpo apresentado |
+| E3. Artefatos + relatório | `phases/evolution.md` *(a implementar)* | `docs/infra/` evoluído com histórico de revisões; **sem commit de entrega** |
+
+> **Estado da skill:** a fase 1 está implementada. As fases 2–4 e o modo evolução ainda não têm arquivo de método. Ao chegar no fim da fase 1, **pare e diga isso ao usuário** — não improvise o método da fase 2 de cabeça: a fase 2 é o coração da skill e merece ser escrita, não inventada em runtime.
+
+## Protocolo de ativação
+
+Ao ativar a skill:
+
+1. **Detectar o modo.** Se a entrada é um `CHG-NNN` em `docs/changes/` (handoff da `feature-loop`) ou o usuário pede pra mudar infra que já tem `docs/infra/` + Terraform aplicado → **modo evolução**. Caso contrário, greenfield.
+
+2. **Detectar estado (greenfield).** Verifique se `docs/infra/` existe no projeto target. Se sim, liste os artefatos presentes e pergunte: **retomar**, **revisar fase específica**, ou **recomeçar**. Pule fases já concluídas a menos que o usuário peça revisão.
+
+3. **Detectar o que já existe de infra no repo** — antes de perguntar qualquer coisa. `Dockerfile`, `docker-compose.yml`, `*.tf`, `.github/workflows/`, `bitbucket-pipelines.yml`, `Procfile`, manifests de k8s, scripts de deploy. Infra pré-existente é **fato do mundo**, não folha em branco: relate o que encontrou e trate como restrição da fase 2, não como coisa a substituir por reflexo.
+
+4. **Detectar artefatos das irmãs.** `docs/ddd/03-architecture.md` (topologia lógica, comunicação, consistência → requisitos de infra), `docs/ddd/02-tactical.md`, `docs/ui/`. Informe ao usuário o que foi encontrado e que será usado como input. A skill funciona sem eles, mas aí o inventário da fase 1 sai do código, e isso é mais lento.
+
+5. **Detectar a plataforma.** v1 é **AWS + Terraform, sem override**. Leia `templates/platforms/aws.md`. Se o usuário pedir outra plataforma (Fly.io, Cloudflare, GCP, k8s/EKS), **pare e diga que está fora da v1** — não improvise: a decisão de abrir plataforma é evolução deliberada da skill, e fingir suporte produz Terraform plausível e errado.
+
+6. **Pré-voo do Infracost — avise cedo, bloqueie tarde.** Rode `command -v infracost`. Ele é **pré-requisito duro das fases 3+ e do modo evolução**, mas a fase 2 não usa. Se estiver ausente:
+   - na **ativação e na fase 1/2**: avise uma vez ("Infracost não está instalado; ele é obrigatório a partir da fase 3 — dá pra instalar enquanto desenhamos") e **siga**;
+   - na **entrada da fase 3 e do E2**: **pare**. Sem Infracost não existe verde de infra, e degradar em silêncio é pior que parar — a conta passaria a ser conferida pelo mesmo ator que escreveu o Terraform.
+
+7. **Confirmar que existe sistema pra colocar em produção.** Esta skill pressupõe código construído. Se o repo não tem app rodando, diga ao usuário que a ordem do arranque é `ddd-architect` → `ui-architect` → esta, e confirme antes de seguir. Desenhar infra pra um sistema que ainda não existe produz premissas inventadas.
+
+8. **Rodar fase a fase, com checkpoint.** Leia o arquivo de método da fase, conduza o trabalho em conversa, escreva o artefato usando o template correspondente, apresente, pause. Não avance sem ordem do usuário.
+
+## Protocolo de checkpoint
+
+Após cada fase:
+- Salve o artefato no caminho documentado.
+- Diga: "Salvei em `<path>`. Revise/edite o arquivo. Quando quiser seguir pra fase N+1, me diga **seguir**, ou aponte ajustes."
+- Se o usuário editar o `.md` manualmente, a versão editada vira a fonte da verdade — a próxima fase lê do disco, não da memória da conversa.
+
+O checkpoint da **fase 2** é duplo e não pode ser abreviado: *"a topologia está certa?"* **e** *"essa conta mensal é aceitável?"*. Reprovar a conta devolve à árvore de decisão — é o mecanismo funcionando, não retrabalho.
+
+## Regras transversais
+
+- **Preço nunca vem da memória do modelo — nem da memória de um documento.** Conhecimento de pricing envelhece rápido e o modelo erra com confiança. Toda estimativa cita **fonte viva** (Infracost sobre o plan, AWS Pricing API/calculadora, página de pricing) **e a data da consulta**. A memória serve pra saber **que** um recurso custa e **como** ele cobra — nunca pra dizer **quanto**. A segunda metade da regra é a que passa despercebida: **preço herdado de outro artefato do repo** (um `CHG-NNN`, um apêndice de medição, um ADR) tem cara de fonte citada e é apenas um número que alguém escreveu numa data — possivelmente de memória. Herde o **volume medido** (tokens, GB, requisições); **reconsulte o preço unitário**, e carregue a data de origem até fazê-lo.
+- **Estimativa é faixa honesta, nunca precisão falsa.** Esperado / pessimista, com a premissa de volume declarada ao lado. Custo variável sem premissa de volume declarada não vira número — vira pergunta.
+- **`custo = preço/hora × horas.` Número sem horas ao lado não é conta.** Todo recurso de custo horário na estimativa declara as **horas/mês assumidas**. Assumir 730h em silêncio é o erro default desta skill.
+- **Pergunte o fato, não a conclusão.** *"Qual seu SLO?"*, *"precisa de alta disponibilidade?"* e *"precisa ficar de pé 24/7?"* são perguntas de **preferência**, e voltam respondidas como preferência — todo mundo quer 99,99% quando é de graça. Pergunte o fato que determina a resposta (quando você usa? quem mais depende disso? o que quebra se cair às 3h da manhã?) e **derive** o requisito, apresentando o preço na etiqueta quando o usuário escolher.
+- **`terraform apply` é gasto de dinheiro real, não passo de build.** Apply só com confirmação humana explícita **por sub-fase**, `plan` sempre apresentado antes, `destroy` **nunca** sem confirmação dupla. Nenhuma dessas confirmações é herdada da anterior.
+- **Verde de infra tem três condições, todas obrigatórias:** `terraform validate` + `plan` limpo apresentado ao usuário + **Infracost sobre o plan** comparado com a estimativa da fase 2. Divergência relevante entre estimado e planejado é flagada no checkpoint, não descoberta na fatura.
+- **Não modifique artefatos de DDD/UI.** Se o custo dominante nasce de uma decisão arquitetural (ex.: comunicação por eventos exigindo broker caro pro perfil), **sinalize o gap upstream** — "isso se resolve no `03-architecture.md`, não aqui" — em vez de compensar com gambiarra de infra. Gaps de arquitetura são consertados via `ddd-architect` ou viram demanda no inbox da `feature-loop`.
+- **Achado que exige trabalho futuro vira demanda no inbox**, não nota de rodapé no build-log. Recurso órfão encontrado, tag faltando em infra pré-existente, retenção infinita de log num recurso que a fatia não tocou: vai pra `docs/changes/`. Ninguém tria pelo build-log.
+- **Não superdesenhe.** Calibre pelo perfil de orçamento e pela escala real. Projeto pessoal com 1 usuário não precisa de multi-AZ, staging espelhado e três ambientes. O repertório corporativo default é a resposta certa quando o faturamento amortece o custo, e desperdício estrutural quando não amortece.
+- **Não invente requisitos.** Se o usuário não disse, não escreva como se ele tivesse dito. Mas cuidado com o inverso: requisito que **decorre de um fato do mundo** (o app é stateful, existe webhook de terceiro, o banco tem migration) não é invenção, é dedução — e omiti-lo é que seria o erro.
+- **Não decida topologia na fase 1.** Fase 1 é sobre o que o sistema É e como é usado. Serviço da AWS, tamanho de instância e desenho de rede são fase 2. Se você está dizendo "usa Fargate", parou de levantar perfil e começou a projetar.
+- **Em modo evolução: editar, não reescrever; escopo = fatia; sem commit de entrega.** A análise de impacto **para no checkpoint humano** e inclui o delta de custo mensal. Artefatos existentes são editados com entrada no histórico de revisões (`CHG-NNN`). Quem aterrissa é a `feature-loop`.
+
+## Agents (dependências)
+
+| Agent | Usado em | Status |
+|---|---|---|
+| `infra-cost-estimator` | fase 2, modo evolução E1 | **a criar** |
+
+Padrão de separação de deveres do repo aplicado a custo: **quem desenha ≠ quem precifica**. O agent recebe a lista de recursos/opções (sem o raciocínio de escolha) **e as horas/mês de cada um**, busca preços vivos e devolve estimativa com fontes e data. Postura cética: receber recurso sem horas declaradas é motivo pra devolver a pergunta, não pra assumir 730h. Espelha o `feature-loop-acceptance-verifier` — avaliador cego ao raciocínio de quem fez.
+
+Geração de Terraform fica no orquestrador (sequencial, com checkpoint por sub-fase): o padrão testes ∥ código das irmãs não mapeia bem pra infra.
+
+## Arquivos
+
+- `phases/01-operational-profile.md` — método do perfil operacional (inventário, tráfego, janela de uso, SLO, orçamento, restrições)
+- `templates/01-operational-profile.md.tmpl` — template do artefato 1
+- `templates/platforms/aws.md` — convenções da plataforma (única na v1)
+- `phases/02-topology.md`, `phases/03-implementation.md`, `phases/04-cost-guardrails.md`, `phases/evolution.md` — **a implementar**

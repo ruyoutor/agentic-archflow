@@ -1,0 +1,154 @@
+# Perfil operacional — <Nome do Sistema>
+
+> Documento gerado pela skill `infra-architect`. Edite à vontade — a fase 2 lê este arquivo como fonte da verdade.
+> **Nada aqui decide serviço, instância ou topologia.** Isto é o que o sistema É e como é usado; a decisão é a fase 2.
+
+**Data do levantamento:** <AAAA-MM-DD>
+
+## O que o sistema é
+
+| Aspecto | Resposta | Fonte |
+|---|---|---|
+| Stateful / stateless | <qual, e onde mora o estado> | `<arquivo:linha>` / `docs/ddd/...` |
+| Persistência | <banco, migrations, tamanho esperado> | ... |
+| O sistema chama | <integrações externas de saída> | ... |
+| O sistema **é chamado por** | <webhooks, callbacks, integrações de entrada — ou "ninguém"> | ... |
+| Jobs / schedulers | <o que roda sozinho, em que horário> | ... |
+| Fila / eventos / broker | <sim (qual) / não> | ... |
+| Build e testes do app | <comando de build · suíte · artefato final> | ... |
+| Repositório | <GitHub / Bitbucket> — decide a plataforma de CI/CD | remote do git |
+| Infra pré-existente | <Dockerfile / *.tf / workflows / scripts — ou "nenhuma"> | ... |
+| Secrets e config | <o que o app precisa receber de fora> | ... |
+
+**Discrepâncias entre ADR e código:** <listar, ou "nenhuma detectada">
+
+### Fatos do código que restringem a fase 2
+
+> Bloqueios e restrições **derivados do código**, não requisitos inventados. Cada um estabelece que
+> *algo precisa ser resolvido* sem escolher **como** — o "como" é fase 2. Um por item, numerado (F1, F2…),
+> para poder ser citado nas lacunas e na fase 2. Se não houver nenhum, escreva "nenhum" — não apague a seção.
+
+**F1 — <título curto do fato>.** <o que o código faz hoje, com `arquivo:linha`>. **Consequência:** <o que isso impede ou obriga na ida a produção>. <Se houver decisão do usuário sobre isso, registre-a aqui com a data.>
+
+**F2 — ...**
+
+## Perfil de tráfego
+
+| Premissa | Valor | Origem |
+|---|---|---|
+| Usuários ativos (simultâneos / total) | <n> | <declarado / estimado> |
+| Requisições | <n/dia · pico n/min às HHh> | ... |
+| Padrão | <constante / picos previsíveis / sazonal / horário comercial / esporádico> | ... |
+| Dados entrando | <n GB/mês> | ... |
+| Dados acumulados | <n GB hoje · +n GB/mês> | ... |
+| Egress (saída) | <n GB/mês> | ... |
+| Crescimento 6–12 meses | <n×, e se é hipótese ou compromisso> | ... |
+
+**Contas usadas nas estimativas:** <mostrar a aritmética — "3 treinos/semana × 20 req = ~240 req/mês">
+
+## Janela de uso
+
+> O fato do mundo do qual sai o **segundo fator** do custo (`preço/hora × horas ligadas`).
+> O *regime* de disponibilidade (sempre ligado / scale-to-zero / agendado / sob demanda) é decisão da **fase 2** — aqui só o fato.
+
+| Pergunta | Resposta |
+|---|---|
+| Quando é usado | <dias · horário · duração típica da sessão> |
+| Previsibilidade | <fixa / previsível com antecedência / imprevisível> |
+| **Horas/mês estimadas de uso real** | <n h/mês> ← *insumo direto da conta da fase 2* |
+| Aceitável pra quem chega fora da janela | <espera Xs pelo wake / fora do ar / inaceitável> |
+| Terceiros que dependem de estar de pé | <webhook que reenvia? integração que expira? outra pessoa?> |
+| Jobs precisam rodar fora da janela | <sim (quais, quando) / não> |
+
+## SLO e tolerâncias
+
+> Válidos **dentro da janela de uso**. Fora dela: <alvo diferente / sem garantia>.
+
+| Aspecto | Decisão | Custo implicado (etiqueta apresentada) |
+|---|---|---|
+| Disponibilidade alvo | <99% / 99,9% / "melhor esforço"> dentro da janela | <o que essa escolha implica> |
+| **RTO de partida a frio** (sistema íntegro, apenas desligado) | <segundos / minutos> | <o que essa tolerância compra em horas desligadas> |
+| **RTO de falha real** (sistema quebrado, alguém precisa consertar) | <minutos / horas / "até eu perceber"> | <o que custaria comprimir este número> |
+| RPO (perda de dado aceitável) | <zero / último dia / irrelevante> | ... |
+| Deploy pode derrubar o serviço | <sim / não> | ... |
+| Janela de manutenção | <qual / não há> | ... |
+
+**O que acontece de verdade quando cai:** <prejuízo? cliente reclama? "eu abro amanhã"?>
+
+> **Os dois RTOs não são a mesma pergunta, e confundi-los é como um perfil barato se vende como seguro.**
+> A tolerância de partida a frio é o que **compra** as horas desligadas; a de falha real é o que o perfil
+> de orçamento **cobra em troca** — num sistema sem ninguém de plantão, "até alguém perceber" é a resposta
+> honesta. Escreva os dois números, com a consequência concreta do segundo (uma sessão perdida? um dia de
+> vendas?). A fase 2 apresenta o preço de comprimi-lo; a resposta pode ser "não vale a pena", mas vista.
+
+## Perfil de orçamento
+
+**Perfil:** `<corporativo-amortizado | custo-sensível | quase-zero>`
+
+| Item | Valor |
+|---|---|
+| Teto mensal | <US$ n — ou "não declarado"> |
+| Quem paga | <cartão pessoal / conta da empresa / crédito> |
+
+**Consequências aceitas** (explícitas — a fase 2 vai cobrar coerência com isso):
+
+- <ex.: aceita cold start de até 30s na primeira requisição do dia>
+- <ex.: aceita RTO de horas; restaurar backup na mão é OK>
+- <ex.: NÃO aceita perder dado de treino já registrado>
+
+## Restrições
+
+| Restrição | Valor |
+|---|---|
+| Compliance | <LGPD / PCI / dados no país / retenção obrigatória / nenhuma> |
+| Conta AWS | <existente / a criar> · <Organization ou SCP restringindo?> |
+| Região | <us-east-1 / sa-east-1 / ...> · <por quê> |
+| Rede corporativa | <VPN obrigatória / IP fixo / peering / nenhuma> |
+| Domínio e DNS | <domínio · onde está registrado · quem controla o DNS> |
+| Ambientes necessários | <prod só / prod+staging / prod+dev+staging> |
+| O usuário **não** quer operar | <ex.: Kubernetes, servidor com SSH, banco autogerenciado> |
+
+## Tensões registradas
+
+> Requisitos declarados que **não fecham entre si** — e que a fase 2 vai ter que resolver com uma decisão
+> explícita, não com uma escolha silenciosa. Tensão **não é decisão**: registre o conflito e devolva; não
+> escolha um lado aqui. Se não houver nenhuma, escreva "nenhuma detectada".
+
+**T1 — <o conflito em uma linha>.** <os requisitos que colidem, cada um com sua origem>. <Por que não fecham.>
+**Como a fase 2 deve tratar:** <o que ela precisa apresentar/decidir — com preço na etiqueta.>
+
+**T2 — ...**
+
+## Premissas consolidadas (contrato com a fase 2)
+
+> **É daqui que sai a conta.** Cada linha tem número e origem; a fase 2 e o `infra-cost-estimator`
+> consomem esta tabela. Linha sem número vai pra "Lacunas", não pra cá.
+
+| Premissa | Valor | Origem |
+|---|---|---|
+| Horas/mês de disponibilidade necessária | <n h> | <declarado / estimado — mostrar conta> |
+| Horas/mês se o regime fosse "sempre ligado" | **730 h** | aritmética — *linha de contraste: é a alavanca que a fase 2 tem em mãos, e ela some se não estiver escrita* |
+| Requisições/mês | <n> | ... |
+| Storage no primeiro ano | <n GB> | ... |
+| Egress/mês | <n GB> | ... |
+| Volume de log gerado | <n GB/mês> | ... |
+| Ambientes a provisionar | <n — quais> | ... |
+| Teto mensal aceitável | <US$ n> | ... |
+
+## Lacunas e decisões diferidas
+
+> O que não deu pra fechar agora. Cada item diz **quem** responde e **quando** — lacuna sem dono vira premissa inventada na fase 2.
+> **Numere (L1, L2…)**: as linhas da tabela acima e os fatos `F*` citam lacunas por número, e referência cruzada só funciona se houver número.
+
+| # | Lacuna | Quem responde | Quando |
+|---|---|---|---|
+| **L1** | <ex.: volume de log em produção — desconhecido até rodar> | <usuário / medição pós-deploy> | <fase 4, ao ligar o budget alert> |
+
+### Dependência de escopo registrada
+
+> **SEÇÃO CONDICIONAL.** Inclua quando a ida a produção depender de trabalho que ainda não existe
+> (feature em refinamento, `CHG-NNN` não construída, stub que falha em produção — tipicamente um `F*` acima).
+> Diga **de que depende**, **quem decidiu isso e quando**, e **o que a fase 2/3 pode fazer enquanto isso**.
+> Se não houver dependência, **omita a seção inteira**.
+
+<A ida a produção depende de <o quê> — decisão de <quem>, <data>. A fase 2 <o que ela já pode desenhar assumindo isso>; a fase 3 <o que ela não sobe antes>.>
