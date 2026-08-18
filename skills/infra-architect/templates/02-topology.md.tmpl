@@ -1,0 +1,144 @@
+# Topologia & custo — <Nome do Sistema>
+
+> ADR de infraestrutura gerado pela skill `infra-architect`. Edite à vontade — a fase 3 lê este arquivo como fonte da verdade.
+> **A conta desta página é estimativa com fonte e data**, não fatura. Faixas, não precisão falsa.
+
+**Data da decisão:** <AAAA-MM-DD> · **Região:** <região> · **Perfil de orçamento:** `<perfil>`
+**Entrada:** `docs/infra/01-operational-profile.md` (levantado em <AAAA-MM-DD>)
+
+## Resumo executivo
+
+| | |
+|---|---|
+| **Conta estimada (prod)** | **US$ <esperado> — US$ <pessimista> /mês** |
+| **Piso** (tudo desligado) | US$ <n>/mês |
+| **Se fosse sempre ligado** | US$ <n>/mês — <n>× mais |
+| **Domina a conta** | <recurso> (<n>%), controlado pela decisão <D-n> |
+| **Total com todos os ambientes** | US$ <n> — US$ <n> /mês |
+
+<Um parágrafo: a forma da solução em linguagem de negócio, e a troca central que ela representa.>
+
+## O que esta fase precisava resolver
+
+> Herdado da fase 1. Cada item sai daqui com decisão, adiamento datado, ou devolução ao usuário.
+
+| Item | O que era | Resolução |
+|---|---|---|
+| **F1** | <o fato do código> | <decisão tomada — ver D-n> |
+| **T1** | <a tensão> | <qual saída, a que preço, escolhida por quem> |
+| **L1** | <a lacuna> | <fechada com fonte viva (data) / devolvida no checkpoint / carregada com dono> |
+
+## Decisões por camada
+
+> Uma entrada por camada. As opções são as **enumeradas antes de precificar** — a coluna de custo foi preenchida pelo `infra-cost-estimator`, cego a esta narrativa.
+
+### D-1 · Compute
+
+**Opções consideradas**
+
+| | Opção A — <classe> | Opção B — <classe> | Opção C — <classe> |
+|---|---|---|---|
+| Produto | <serviço/config> | ... | ... |
+| Modelo de custo | fixo / elástico | ... | ... |
+| Regime | sempre ligado / scale-to-zero / agendado / sob demanda | ... | ... |
+| Horas/mês | <n> | ... | ... |
+| Carga operacional | <o que o usuário opera> | ... | ... |
+| Lock-in | <o que custa sair> | ... | ... |
+| **Custo/mês (esp. — pess.)** | **US$ <n> — <n>** | ... | ... |
+
+**Fora do menu, e por quê:** <opções eliminadas ANTES do preço — vetadas na fase 1, inviabilizadas por um fato (sem domínio, um ALB não fecha TLS: não é caro, é não-funcional), ou descartadas por risco desproporcional. Registrar é o que distingue "consideramos e descartamos" de "não pensamos nisso".>
+
+**Escolha: <Opção X>.** <Por quê, contra o perfil de orçamento e as consequências aceitas da fase 1.>
+
+**O que se aceita ao escolher:** <a contrapartida concreta — cold start, RTO, operação, lock-in.>
+
+**Caminho de evolução:** começa em <X>; migra para <Y> quando <gatilho — numérico, datado ou de experiência>.
+
+### D-2 · Dados
+### D-3 · Rede
+### D-4 · Entrega (DNS/TLS/CDN)
+### D-5 · Observabilidade
+### D-6 · CI/CD
+
+<Mesma estrutura. Camada sem alternativa real ("não há o que decidir aqui") declara isso em uma linha em vez de fabricar três opções.>
+
+## Custos silenciosos — passada obrigatória
+
+> Rodada contra **todas** as opções, não só a escolhida. `Evitado` é onde o verbo *evitar* fica visível.
+
+| Item | Presente na topologia escolhida? | Custo/mês | **Custo evitado** | Nota |
+|---|---|---|---|---|
+| NAT Gateway | <sim / **evitado** — como> | US$ <n> | <US$ <n> se estivesse aqui> | ... |
+| ALB/NLB | ... | ... | ... | ... |
+| Tráfego cross-AZ / egress | ... | ... | — | ... |
+| CloudWatch Logs (ingestão + retenção) | ... | ... | — | <retenção definida: <n> dias> |
+| RDS ocioso / `stop` de 7 dias | ... | ... | ... | ... |
+| EBS, snapshots, ECR, EIP órfãos | ... | ... | ... | <lifecycle definido?> |
+| Data transfer de imagem | ... | ... | — | ... |
+| Secrets Manager vs SSM | ... | ... | ... | ... |
+| Interface endpoints | ... | ... | ... | ... |
+| **Piso do sistema desligado** | — | **US$ <n>** | — | <o que compõe> |
+
+> **Custo evitado não entra no total** — é a medida do verbo *evitar*, e costuma ser o número mais
+> eloquente do documento (um NAT evitado pode valer mais que a topologia inteira). Item que nunca
+> esteve em jogo nesta arquitetura leva `—`, não zero: zero sugere que foi evitado por mérito.
+
+## Conta estimada por ambiente
+
+### Produção
+
+| Linha | Config | Horas/mês | Esperado | Pessimista | Fonte (data) |
+|---|---|---|---|---|---|
+| <recurso> | ... | <n> | US$ <n> | US$ <n> | <fonte> (<data>) |
+| **Total** | | | **US$ <n>** | **US$ <n>** | |
+
+### <Outro ambiente>
+
+> Topologia **própria**, não cópia reduzida de prod. Se não existe ambiente na nuvem, diga isso e por quê.
+
+### Contraste e validade
+
+| | Valor |
+|---|---|
+| Total com a janela de uso (<n> h/mês) | US$ <n> |
+| Total se fosse sempre ligado (730 h) | US$ <n> |
+| **Economia da janela** | <n>% |
+| Total **com** free tier | US$ <n> |
+| Total **sem** free tier (mês 13+) | US$ <n> |
+
+**Premissas de volume usadas:** <requisições/mês, GB storage, GB egress, GB log — e de onde vieram (fase 1)>
+
+## Mitigação e evolução
+
+**Desde o dia 1:** <lifecycle, retenção, schedules, Spot, right-sizing inicial — o que já entra provisionado.>
+
+**Não entra agora, e por quê:** <ex.: Savings Plan exige compromisso de 1 ano; cedo demais.>
+
+**Gatilhos de revisão** — três tipos legítimos; o que não vale é gatilho **vago** ("quando ficar caro"):
+
+| Quando | Tipo | Reavaliar | Provável decisão |
+|---|---|---|---|
+| <n req/s sustentado> | numérico | <camada> | <migrar de X para Y> |
+| <storage > n GB> | numérico | ... | ... |
+| <conta > US$ n/mês> | numérico | ... | ... |
+| <AAAA-MM-DD — fim do preço introdutório / do free tier / EOL> | **datado** | <o que muda> | <reconferir em fonte viva; impacto se mudar> |
+| <"se X se mostrar frágil/irritante na prática"> | **de experiência** | <componente> | <a saída, nomeada> |
+
+> **Gatilho numérico** é o default. **Datado** existe porque premissa externa vence sem avisar.
+> **De experiência** é legítimo quando o sinal é genuinamente qualitativo — forçá-lo a virar número
+> fabrica rigor; o teste é que ele nomeie **o sintoma e a saída**.
+
+## Guard-rails
+
+> **Preenchido pela fase 4.** Deixe a seção declarada e vazia até lá.
+
+## Riscos aceitos
+
+- <risco> — <por que é aceito, e qual o custo se acontecer>
+
+## Histórico de revisões
+
+| Data | Mudança | Origem |
+|---|---|---|
+| <AAAA-MM-DD> | versão inicial | fase 2 |
+| <AAAA-MM-DD> | <o que mudou> | `CHG-NNN` (modo evolução) |

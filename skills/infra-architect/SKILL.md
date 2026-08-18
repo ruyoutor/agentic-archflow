@@ -23,7 +23,7 @@ Dois modos:
 | Fase | Método | Artefato |
 |---|---|---|
 | 1. Perfil operacional | `phases/01-operational-profile.md` | `docs/infra/01-operational-profile.md` |
-| 2. Topologia & custo | `phases/02-topology.md` *(a implementar)* | `docs/infra/02-topology.md` — ADR com a conta estimada |
+| 2. Topologia & custo | `phases/02-topology.md` | `docs/infra/02-topology.md` — ADR com a conta estimada |
 | 3. Implementação | `phases/03-implementation.md` *(a implementar)* | Terraform + Dockerfile + pipeline + `docs/infra/03-build-log.md` |
 | 4. Guard-rails de custo | `phases/04-cost-guardrails.md` *(a implementar)* | budgets, alertas, tagging, schedules + seção no artefato 2 |
 
@@ -37,7 +37,7 @@ A fase 3 se organiza em sub-fases sequenciais (3.0 fundação → 3.1 rede → 3
 | E2. Construção cirúrgica | `phases/evolution.md` *(a implementar)* | diff de Terraform/pipeline, `plan` limpo apresentado |
 | E3. Artefatos + relatório | `phases/evolution.md` *(a implementar)* | `docs/infra/` evoluído com histórico de revisões; **sem commit de entrega** |
 
-> **Estado da skill:** a fase 1 está implementada. As fases 2–4 e o modo evolução ainda não têm arquivo de método. Ao chegar no fim da fase 1, **pare e diga isso ao usuário** — não improvise o método da fase 2 de cabeça: a fase 2 é o coração da skill e merece ser escrita, não inventada em runtime.
+> **Estado da skill:** fases 1 e 2 implementadas. As fases 3–4 e o modo evolução ainda não têm arquivo de método. Ao chegar no fim da fase 2, **pare e diga isso ao usuário** — não improvise a fase 3 de cabeça: ela escreve Terraform e roda `apply`, que gasta dinheiro real.
 
 ## Protocolo de ativação
 
@@ -73,7 +73,7 @@ O checkpoint da **fase 2** é duplo e não pode ser abreviado: *"a topologia est
 ## Regras transversais
 
 - **Preço nunca vem da memória do modelo — nem da memória de um documento.** Conhecimento de pricing envelhece rápido e o modelo erra com confiança. Toda estimativa cita **fonte viva** (Infracost sobre o plan, AWS Pricing API/calculadora, página de pricing) **e a data da consulta**. A memória serve pra saber **que** um recurso custa e **como** ele cobra — nunca pra dizer **quanto**. A segunda metade da regra é a que passa despercebida: **preço herdado de outro artefato do repo** (um `CHG-NNN`, um apêndice de medição, um ADR) tem cara de fonte citada e é apenas um número que alguém escreveu numa data — possivelmente de memória. Herde o **volume medido** (tokens, GB, requisições); **reconsulte o preço unitário**, e carregue a data de origem até fazê-lo.
-- **Estimativa é faixa honesta, nunca precisão falsa.** Esperado / pessimista, com a premissa de volume declarada ao lado. Custo variável sem premissa de volume declarada não vira número — vira pergunta.
+- **Estimativa é faixa honesta, nunca precisão falsa.** Esperado / pessimista, com a premissa de volume declarada ao lado. Custo variável sem premissa de volume declarada não vira número — vira pergunta. **Folga vai na coluna pessimista**, nunca numa linha de recurso que a decisão descartou: recurso fantasma na conta é fudge factor com nome falso, e desalinha a comparação da fase 3 com o `plan` real.
 - **`custo = preço/hora × horas.` Número sem horas ao lado não é conta.** Todo recurso de custo horário na estimativa declara as **horas/mês assumidas**. Assumir 730h em silêncio é o erro default desta skill.
 - **Pergunte o fato, não a conclusão.** *"Qual seu SLO?"*, *"precisa de alta disponibilidade?"* e *"precisa ficar de pé 24/7?"* são perguntas de **preferência**, e voltam respondidas como preferência — todo mundo quer 99,99% quando é de graça. Pergunte o fato que determina a resposta (quando você usa? quem mais depende disso? o que quebra se cair às 3h da manhã?) e **derive** o requisito, apresentando o preço na etiqueta quando o usuário escolher.
 - **`terraform apply` é gasto de dinheiro real, não passo de build.** Apply só com confirmação humana explícita **por sub-fase**, `plan` sempre apresentado antes, `destroy` **nunca** sem confirmação dupla. Nenhuma dessas confirmações é herdada da anterior.
@@ -87,17 +87,26 @@ O checkpoint da **fase 2** é duplo e não pode ser abreviado: *"a topologia est
 
 ## Agents (dependências)
 
+A fase 2 despacha um agent dedicado (não `general-purpose`). Ele deve estar instalado em `~/.claude/agents/`:
+
 | Agent | Usado em | Status |
 |---|---|---|
-| `infra-cost-estimator` | fase 2, modo evolução E1 | **a criar** |
+| `infra-cost-estimator` | fase 2, modo evolução E1 | ✓ em `agents/` |
 
 Padrão de separação de deveres do repo aplicado a custo: **quem desenha ≠ quem precifica**. O agent recebe a lista de recursos/opções (sem o raciocínio de escolha) **e as horas/mês de cada um**, busca preços vivos e devolve estimativa com fontes e data. Postura cética: receber recurso sem horas declaradas é motivo pra devolver a pergunta, não pra assumir 730h. Espelha o `feature-loop-acceptance-verifier` — avaliador cego ao raciocínio de quem fez.
+
+**Nomeie os parâmetros da tool no despacho** (`subagent_type: "infra-cost-estimator"`, `model: "sonnet"`) — sem `subagent_type` você cai no agent genérico e perde a cegueira; sem `model` ele herda o da sessão, sem erro e sem aviso. Instrução que depende de parâmetro de tool e não o nomeia é decoração.
+
+**Precificar você mesmo não é degradar o mecanismo, é removê-lo.** Se o agent não estiver disponível, diagnostique (arquivo ausente × sessão que não relê o disco) e resolva — não substitua.
 
 Geração de Terraform fica no orquestrador (sequencial, com checkpoint por sub-fase): o padrão testes ∥ código das irmãs não mapeia bem pra infra.
 
 ## Arquivos
 
-- `phases/01-operational-profile.md` — método do perfil operacional (inventário, tráfego, janela de uso, SLO, orçamento, restrições)
+- `phases/01-operational-profile.md` — método do perfil operacional (inventário + gate do caminho crítico, tráfego, janela de uso, SLO, orçamento, restrições)
+- `phases/02-topology.md` — método da árvore de decisão por camada: enumerar → precificar (agent) → escolher, com passada de custos silenciosos e conta por ambiente
 - `templates/01-operational-profile.md.tmpl` — template do artefato 1
+- `templates/02-topology.md.tmpl` — template do ADR de infra com a conta estimada
 - `templates/platforms/aws.md` — convenções da plataforma (única na v1)
-- `phases/02-topology.md`, `phases/03-implementation.md`, `phases/04-cost-guardrails.md`, `phases/evolution.md` — **a implementar**
+- `agents/infra-cost-estimator.md` — precificador cego da fase 2 (no repo da skill)
+- `phases/03-implementation.md`, `phases/04-cost-guardrails.md`, `phases/evolution.md` — **a implementar**
