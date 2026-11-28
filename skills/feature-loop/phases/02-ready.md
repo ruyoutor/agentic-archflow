@@ -17,6 +17,12 @@ Confira contra o `CHG-NNN` em disco (o usuário pode tê-lo editado — o disco 
 - [ ] Ambiguidades **técnicas** listadas explicitamente para a builder (seção 5b) — nenhuma decidida no chute.
 - [ ] **Insumos técnicos** apurados no refinamento registrados na 5c (fato + fonte + data), sem decisão de design misturada — é trabalho que a builder não precisa refazer.
 - [ ] Fatia com UI → mockup de UX apensado, rotulado construível/aspiracional, revisado pelo usuário.
+- [ ] **A builder de destino tem método para a fase que a fatia exige.** Leia o `SKILL.md` dela
+      (tabela de fases / modo evolução) **antes** de mudar a raia. Fase marcada *"a implementar"*
+      bloqueia o handoff: a história fica `pronta para desenvolvimento (handoff bloqueado)`, com o
+      achado registrado em `docs/process/melhorias-de-processo.md` e o bloqueio visível no backlog.
+      A descrição de uma skill é o que o roteamento lê; o estado real pode estar só no corpo — e
+      descobrir isso depois do refinamento é o pior momento.
 
 Item faltando → volte à fase 1 e feche-o. Não empurre história incompleta pra frente — o retorno do
 card depois custa mais que fechar agora.
@@ -42,7 +48,9 @@ recomendadas antes de o usuário bater o martelo.
 
 2. **Indicar o roteiro** — quais builders e em que ordem, pelo que a história pede (sem fazer a
    análise por elas): toca regra/dado → `ddd-architect` primeiro; toca interface → `ui-architect`
-   depois do contrato (o gate dela continua valendo); fatia full-stack → domínio → contrato → front.
+   depois do contrato (o gate dela continua valendo); fatia full-stack → domínio → contrato → front;
+   toca infra, conta, pipeline ou deploy → `infra-architect` em modo evolução (ela responde *o que
+   muda* **e** *quanto por mês*; o `apply` é por sub-fase, com confirmação do usuário).
 
 3. **Entregar o prompt de handoff pronto** pro usuário copiar, um por builder. Modelo:
 

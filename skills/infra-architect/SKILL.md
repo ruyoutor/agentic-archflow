@@ -24,8 +24,8 @@ Dois modos:
 |---|---|---|
 | 1. Perfil operacional | `phases/01-operational-profile.md` | `docs/infra/01-operational-profile.md` |
 | 2. Topologia & custo | `phases/02-topology.md` | `docs/infra/02-topology.md` — ADR com a conta estimada |
-| 3. Implementação | `phases/03-implementation.md` *(a implementar)* | Terraform + Dockerfile + pipeline + `docs/infra/03-build-log.md` |
-| 4. Guard-rails de custo | `phases/04-cost-guardrails.md` *(a implementar)* | budgets, alertas, tagging, schedules + seção no artefato 2 |
+| 3. Implementação | `phases/03-implementation.md` | Terraform + Dockerfile + pipeline + `docs/infra/03-build-log.md` |
+| 4. Guard-rails de custo | `phases/04-cost-guardrails.md` | budgets, alertas, tagging, schedules + seção no artefato 2 |
 
 A fase 3 se organiza em sub-fases sequenciais (3.0 fundação → 3.1 rede → 3.2 dados → 3.3 compute & entrega → 3.4 pipeline & observabilidade). Diferente das irmãs, **não** são cortes verticais: infra tem dependência real entre camadas.
 
@@ -33,17 +33,17 @@ A fase 3 se organiza em sub-fases sequenciais (3.0 fundação → 3.1 rede → 3
 
 | Fase | Método | Saída |
 |---|---|---|
-| E1. Impacto **com delta de custo** | `phases/evolution.md` *(a implementar)* | seções do CHG + "essa fatia adiciona/remove ~US$ X/mês" (**checkpoint humano duro**) |
-| E2. Construção cirúrgica | `phases/evolution.md` *(a implementar)* | diff de Terraform/pipeline, `plan` limpo apresentado |
-| E3. Artefatos + relatório | `phases/evolution.md` *(a implementar)* | `docs/infra/` evoluído com histórico de revisões; **sem commit de entrega** |
+| E1. Impacto **com delta de custo** | `phases/evolution.md` | seções do CHG + "essa fatia adiciona/remove ~US$ X/mês" (**checkpoint humano duro**) |
+| E2. Construção cirúrgica | `phases/evolution.md` | diff de Terraform/pipeline, `plan` limpo apresentado, `apply` por sub-fase com confirmação |
+| E3. Artefatos + relatório | `phases/evolution.md` | `docs/infra/` evoluído com histórico de revisões; **sem commit de entrega** |
 
-> **Estado da skill:** fases 1 e 2 implementadas. As fases 3–4 e o modo evolução ainda não têm arquivo de método. Ao chegar no fim da fase 2, **pare e diga isso ao usuário** — não improvise a fase 3 de cabeça: ela escreve Terraform e roda `apply`, que gasta dinheiro real.
+> **Toda fase desta tabela tem arquivo de método.** Se um dia uma fase voltar a ser "a implementar", isso vai **na descrição da skill** (é o que o roteamento lê), não só aqui — e a skill para no fim da fase anterior em vez de improvisar: a fase 3 escreve Terraform e roda `apply`, que gasta dinheiro real.
 
 ## Protocolo de ativação
 
 Ao ativar a skill:
 
-1. **Detectar o modo.** Se a entrada é um `CHG-NNN` em `docs/changes/` (handoff da `feature-loop`) ou o usuário pede pra mudar infra que já tem `docs/infra/` + Terraform aplicado → **modo evolução**. Caso contrário, greenfield.
+1. **Detectar o modo.** Se a entrada é um `CHG-NNN` em `docs/changes/` (handoff da `feature-loop`) ou o usuário pede pra mudar infra que já tem `docs/infra/` + Terraform aplicado → **modo evolução**: leia `phases/evolution.md` e siga por ele (as fases 1–4 são o repertório, não o roteiro). **Isso inclui o projeto que tem `docs/infra/01` e `02` mas nunca aplicou Terraform** — a primeira ida a produção pode chegar fatiada pela `feature-loop`, e aí a E2 roda as sub-fases da fase 3 que a fatia exige. Caso contrário, greenfield.
 
 2. **Detectar estado (greenfield).** Verifique se `docs/infra/` existe no projeto target. Se sim, liste os artefatos presentes e pergunte: **retomar**, **revisar fase específica**, ou **recomeçar**. Pule fases já concluídas a menos que o usuário peça revisão.
 
@@ -84,6 +84,8 @@ O checkpoint da **fase 2** é duplo e não pode ser abreviado: *"a topologia est
 - **Não invente requisitos.** Se o usuário não disse, não escreva como se ele tivesse dito. Mas cuidado com o inverso: requisito que **decorre de um fato do mundo** (o app é stateful, existe webhook de terceiro, o banco tem migration) não é invenção, é dedução — e omiti-lo é que seria o erro.
 - **Não decida topologia na fase 1.** Fase 1 é sobre o que o sistema É e como é usado. Serviço da AWS, tamanho de instância e desenho de rede são fase 2. Se você está dizendo "usa Fargate", parou de levantar perfil e começou a projetar.
 - **Em modo evolução: editar, não reescrever; escopo = fatia; sem commit de entrega.** A análise de impacto **para no checkpoint humano** e inclui o delta de custo mensal. Artefatos existentes são editados com entrada no histórico de revisões (`CHG-NNN`). Quem aterrissa é a `feature-loop`.
+- **Valor de segredo nunca passa pelo Terraform, pelo pipeline nem pelo chat.** Ficaria em claro no state, no plan e no log. O Terraform cria o parâmetro vazio; o humano preenche pelo CLI; o build-log registra o nome e a data, nunca o valor. Ver "Segredos" em `templates/platforms/aws.md`.
+- **O bootstrap é a exceção nomeada a "Terraform só pelo pipeline" — de *quem* e *quando*, não de *com qual credencial*.** O pipeline não pode criar o papel que ele mesmo assume; a stack mínima (OIDC, papel de deploy, state, auditoria) é aplicada uma vez, localmente, por default pelo humano, com papel administrativo de curta duração — nunca root, nunca usuário com chave de acesso. Ver 3.0 em `phases/03-implementation.md`.
 
 ## Agents (dependências)
 
@@ -109,4 +111,6 @@ Geração de Terraform fica no orquestrador (sequencial, com checkpoint por sub-
 - `templates/02-topology.md.tmpl` — template do ADR de infra com a conta estimada
 - `templates/platforms/aws.md` — convenções da plataforma (única na v1)
 - `agents/infra-cost-estimator.md` — precificador cego da fase 2 (no repo da skill)
-- `phases/03-implementation.md`, `phases/04-cost-guardrails.md`, `phases/evolution.md` — **a implementar**
+- `phases/03-implementation.md` — fase 3: pré-voo (Infracost, credencial e conta certas), bootstrap como exceção nomeada, o ciclo por sub-fase (plan na íntegra → Infracost × estimativa → confirmação → `apply` → smoke → build-log), sub-fases 3.0–3.4 com o smoke de cada uma
+- `phases/04-cost-guardrails.md` — fase 4: tags ativadas no Billing, budget em degraus, alarme de duty cycle ("continua ligado fora da janela"), higiene como código, loop de right-sizing com gatilhos, primeira fatura contra a estimativa
+- `phases/evolution.md` — modo evolução (brownfield): E1 com delta de custo pelo agent cego e checkpoint duro → E2 calibrada pelo peso (trivial / sub-fase / sub-fases da fase 3) com `infracost diff` → E3 artefatos + `04-convencoes-de-infra.md` + relatório, sem commit de entrega; inclui o caso "docs/infra sem Terraform aplicado" e o tipo remoção

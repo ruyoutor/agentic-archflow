@@ -111,6 +111,48 @@ independentemente da região do resto.
 > snapshots, S3, ECR), NAT Gateway, ALB, EIP alocado e interface endpoints continuam correndo. A fase
 > 2 declara esse piso como linha explícita.
 
+## Identidades e bootstrap
+
+- **Humano:** papel/permission set administrativo de curta duração (Identity Center ou equivalente),
+  usado só para o bootstrap e para emergência. **Nunca root; nunca usuário IAM com chave de acesso.**
+  O relatório de credenciais da conta deve mostrar zero chaves de longa duração — é critério
+  verificável, não boa intenção.
+- **CI:** papel de deploy assumido por **OIDC**, com confiança restrita a `repo:<org>/<repo>` **e**
+  ao branch de produção (`ref:refs/heads/main`). Permissões mínimas para o que a fase 2 decidiu.
+  Nenhum segredo da AWS no provedor de CI.
+- **Runtime:** papel da task/função, escopado aos recursos que o app usa (parâmetros, bucket da
+  réplica, modelo gerenciado). O app não recebe chave da AWS por variável de ambiente.
+- **Bootstrap:** stack mínima em `infra/bootstrap/` — provedor OIDC, papel de deploy, bucket de
+  state, trilha de auditoria — aplicada **uma vez, localmente, pelo humano** (é a exceção nomeada a
+  "Terraform só pelo pipeline": o pipeline não pode criar o papel que assume). State começa local e
+  é migrado para o bucket recém-criado (`terraform init -migrate-state`); o build-log registra quem
+  aplicou, com qual perfil e quando. Nada de workload nessa stack.
+
+## Segredos
+
+**O valor de um segredo nunca passa pelo Terraform.** Variável, `tfvars`, `data source` que lê o
+valor: tudo isso termina **em claro no state e no plan**, e o plan é apresentado, versionado como
+artefato e lido pelo Infracost. A convenção:
+
+```hcl
+resource "aws_ssm_parameter" "api_key" {
+  name  = "/${var.project}/${var.environment}/api-key"
+  type  = "SecureString"
+  value = "preencher-fora-do-terraform"
+  lifecycle { ignore_changes = [value] }
+}
+```
+
+O humano coloca o valor **pelo CLI**, fora do repo e fora do pipeline
+(`aws ssm put-parameter --overwrite ...`), e o runtime lê pelo papel da task. Rotação é repetir o
+`put-parameter` e reiniciar o serviço — sem `apply`. **SSM Parameter Store Standard** tem tier
+gratuito; Secrets Manager cobra por segredo/mês (ver custos silenciosos) — a escolha é da fase 2,
+com preço de fonte viva.
+
+Segredo de provedor externo (chave de API de modelo, por exemplo) é **segredo de produção
+separado** do que o desenvolvedor usa localmente: rotacionar um não derruba o outro, e o limite de
+gasto no console do provedor é configurado por chave.
+
 ## Verde de infra
 
 Três condições, **todas obrigatórias** — nenhuma é opcional por conveniência:
@@ -134,7 +176,8 @@ relevante vai pro checkpoint.
 - `apply` **só** com confirmação humana explícita, **por sub-fase**. Confirmação não é herdada da sub-fase anterior.
 - `plan` sempre apresentado antes, na íntegra do que muda — não resumido em "vai criar uns recursos".
 - `destroy` **nunca** sem confirmação dupla, e nunca como "limpeza" proposta pela skill.
-- Nada de credencial de longa duração em CI: **OIDC** (GitHub Actions e Bitbucket Pipelines suportam) assumindo role com permissão mínima.
+- Nada de credencial de longa duração em CI: **OIDC** (GitHub Actions e Bitbucket Pipelines suportam) assumindo role com permissão mínima — ver "Identidades e bootstrap".
+- `apply` com credencial administrativa só no bootstrap, e por humano. O pipeline aplica com o papel de deploy, nunca com admin.
 - O `apply` do pipeline fica atrás de gate manual no ambiente de produção.
 
 ## Pipeline (escopo desta skill)

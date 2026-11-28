@@ -298,4 +298,4 @@ Todas as questões do design v1 estão fechadas (14/08/2026). Os itens 3, 4 e 6 
 2. Implementar `SKILL.md` + `phases/01-operational-profile.md` + `templates/platforms/aws.md` + template do artefato 1.
 3. Validar a fase 1 com um projeto real (candidato: um projeto pessoal já arrancado pelo fluxo, perfil `quase-zero` — o contraste máximo com o repertório corporativo é o melhor teste da tese).
 4. Implementar fase 2 + agent `infra-cost-estimator`.
-5. Fases 3–4 + modo evolução; retroalimentar `feature-loop` (campo "impacto de custo" no CHG).
+5. ~~Fases 3–4 + modo evolução~~ **Feito — 28/11/2026** (PROC-051 do fitness-agent-v2: a skill anunciava fases sem método, e o handoff só descobriu na Definition of Ready). Pendente: retroalimentar `feature-loop` com o campo "impacto de custo" no template do CHG.
