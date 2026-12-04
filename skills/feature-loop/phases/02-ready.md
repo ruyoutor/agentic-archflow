@@ -51,6 +51,9 @@ recomendadas antes de o usuário bater o martelo.
    depois do contrato (o gate dela continua valendo); fatia full-stack → domínio → contrato → front;
    toca infra, conta, pipeline ou deploy → `infra-architect` em modo evolução (ela responde *o que
    muda* **e** *quanto por mês*; o `apply` é por sub-fase, com confirmação do usuário).
+   Toca **estrutura de contas** (conta nova, mudança de conta, SCP, trilha da Organization, repo de
+   plataforma) → `infra-architect` em modo evolução **+ plataforma** (`phases/platform.md`); o prompt
+   de handoff diz isso, e diz em qual repo o trabalho acontece.
 
 3. **Entregar o prompt de handoff pronto** pro usuário copiar, um por builder. Modelo:
 

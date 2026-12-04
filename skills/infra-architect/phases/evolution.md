@@ -47,7 +47,10 @@ card para. A fatia seguinte retoma de onde o build-log diz que ficou.
    atrás do recurso real é divergência a datar, não a silenciar.
 4. **A plataforma e a stack:** `templates/platforms/aws.md`; o arquivo de stack do projeto, se a
    fatia toca imagem ou pipeline.
-5. **O pré-voo da fase 3** (Infracost, Terraform, credencial e conta certas, provedor de CI) — vale
+5. **O card é de plataforma?** Se a fatia cria conta, muda o app de conta, toca SCP, trilha da
+   Organization ou acesso entre contas, o repertório é `phases/platform.md`. O E0 inclui o P0 dele
+   (inventário da Organization), e a seção 7 nomeia os dois repos, o de plataforma e o do app.
+6. **O pré-voo da fase 3** (Infracost, Terraform, credencial e conta certas, provedor de CI) — vale
    igual aqui.
 
 ## E1 — Análise de impacto com delta de custo

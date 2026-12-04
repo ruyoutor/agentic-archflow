@@ -113,6 +113,10 @@ nada de workload. O state do bootstrap começa local e é **migrado para o bucke
 (`terraform init -migrate-state`) — registre no build-log; é o único momento em que state vive em
 disco.
 
+**Com mais de uma aplicação na Organization**, o bootstrap não mora no repo do app: é uma instância
+do baseline no repo de plataforma, e a trilha é a da Organization. Ver `phases/platform.md`. Se o
+projeto tem um `infra/bootstrap/` numa conta compartilhada, a saída dele é migração (P3), não edição.
+
 **Permissões do papel de deploy:** mínimas para o que a fase 2 decidiu, por serviço e, onde o
 serviço permitir, por recurso nomeado. "Admin para facilitar" é o anti-padrão: é credencial
 assumível por qualquer workflow na `main`.

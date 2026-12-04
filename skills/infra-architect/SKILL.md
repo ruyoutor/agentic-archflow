@@ -1,6 +1,6 @@
 ---
 name: infra-architect
-description: "Desenha, constrói E EVOLUI a infraestrutura de produção de um sistema já construído — deploy, rede, dados, entrega, observabilidade e o pipeline CI/CD do app — tratando CUSTO como força arquitetural de primeira classe, no mesmo nível de confiabilidade, escala e segurança. Greenfield: da v1 construída à produção via perfil operacional (tráfego, janela de uso, SLO, orçamento) → topologia & custo (ADR com a conta estimada ANTES de existir infra) → implementação (Terraform + Dockerfile + pipeline) → guard-rails de custo; artefatos versionáveis em docs/infra/. MODO EVOLUÇÃO (brownfield): recebe um CHG-NNN da feature-loop cuja fatia toca infra e responde 'o que muda?' e 'quanto isso adiciona por mês?' (análise de impacto com delta de custo e checkpoint humano duro) antes de construir cirurgicamente — sem commit de entrega (a aterrissagem é da feature-loop). Responde 'quanto custa, por que custa, e o que se faz a respeito' com preço de fonte viva, nunca de memória. Triggers: 'colocar X em produção', 'desenhar a infra de Y', 'quanto vai custar rodar isso', 'reduzir a conta da AWS deste sistema', 'criar o pipeline de deploy', 'trabalhar a fatia CHG-NNN em modo evolução', ou invocação explícita da skill. v1: AWS + Terraform apenas, sem override de plataforma."
+description: "Desenha, constrói E EVOLUI a infraestrutura de produção de um sistema já construído — deploy, rede, dados, entrega, observabilidade e o pipeline CI/CD do app — tratando CUSTO como força arquitetural de primeira classe, no mesmo nível de confiabilidade, escala e segurança. Greenfield: da v1 construída à produção via perfil operacional (tráfego, janela de uso, SLO, orçamento) → topologia & custo (ADR com a conta estimada ANTES de existir infra) → implementação (Terraform + Dockerfile + pipeline) → guard-rails de custo; artefatos versionáveis em docs/infra/. MODO EVOLUÇÃO (brownfield): recebe um CHG-NNN da feature-loop cuja fatia toca infra e responde 'o que muda?' e 'quanto isso adiciona por mês?' (análise de impacto com delta de custo e checkpoint humano duro) antes de construir cirurgicamente — sem commit de entrega (a aterrissagem é da feature-loop). MODO PLATAFORMA: quando o produto é a estrutura de contas e não um app — AWS Organizations, uma conta-membro por aplicação e ambiente, SCPs acima da conta, trilha da Organization, acesso humano entre contas, base de conta como módulo num repo de plataforma, e migração da base de uma conta para outra (criar → provar → trocar o consumidor → desmontar a origem). Responde 'quanto custa, por que custa, e o que se faz a respeito' com preço de fonte viva, nunca de memória. Triggers: 'colocar X em produção', 'desenhar a infra de Y', 'quanto vai custar rodar isso', 'reduzir a conta da AWS deste sistema', 'criar o pipeline de deploy', 'trabalhar a fatia CHG-NNN em modo evolução', 'conta própria por aplicação', 'criar conta-membro / SCP / trilha da organização', 'repo de plataforma', ou invocação explícita da skill. v1: AWS + Terraform apenas, sem override de plataforma."
 ---
 
 # infra-architect
@@ -37,6 +37,17 @@ A fase 3 se organiza em sub-fases sequenciais (3.0 fundação → 3.1 rede → 3
 | E2. Construção cirúrgica | `phases/evolution.md` | diff de Terraform/pipeline, `plan` limpo apresentado, `apply` por sub-fase com confirmação |
 | E3. Artefatos + relatório | `phases/evolution.md` | `docs/infra/` evoluído com histórico de revisões; **sem commit de entrega** |
 
+**Plataforma** (o produto é a estrutura de contas, não um app; repo de plataforma, sem app):
+
+| Fase | Método | Saída |
+|---|---|---|
+| P0. Inventário da Organization | `phases/platform.md` | `docs/infra/01` do repo de plataforma (contas, trilhas, OIDC, SCPs, acesso, states — com data) |
+| P1. Desenho | `phases/platform.md` | ADR da Organization: layout de contas, guarda-corpos com prova prevista, auditoria, acesso, baseline, conta (**checkpoint duplo**) |
+| P2. Construção ordenada | `phases/platform.md` | `management/` → `accounts/<app>-<env>/` → SCPs por último, cada passo com o ciclo da fase 3, aplicado pelo humano |
+| P3. Migração entre contas | `phases/platform.md` | criar → provar → trocar o consumidor → desmontar a origem |
+
+Entrando por um `CHG-NNN`, o modo plataforma roda **dentro** do modo evolução: E1 = P0 + P1 (com o delta de custo e o checkpoint duro), E2 = P2 (+ P3), E3 igual, nos dois repos.
+
 > **Toda fase desta tabela tem arquivo de método.** Se um dia uma fase voltar a ser "a implementar", isso vai **na descrição da skill** (é o que o roteamento lê), não só aqui — e a skill para no fim da fase anterior em vez de improvisar: a fase 3 escreve Terraform e roda `apply`, que gasta dinheiro real.
 
 ## Protocolo de ativação
@@ -44,6 +55,8 @@ A fase 3 se organiza em sub-fases sequenciais (3.0 fundação → 3.1 rede → 3
 Ao ativar a skill:
 
 1. **Detectar o modo.** Se a entrada é um `CHG-NNN` em `docs/changes/` (handoff da `feature-loop`) ou o usuário pede pra mudar infra que já tem `docs/infra/` + Terraform aplicado → **modo evolução**: leia `phases/evolution.md` e siga por ele (as fases 1–4 são o repertório, não o roteiro). **Isso inclui o projeto que tem `docs/infra/01` e `02` mas nunca aplicou Terraform** — a primeira ida a produção pode chegar fatiada pela `feature-loop`, e aí a E2 roda as sub-fases da fase 3 que a fatia exige. Caso contrário, greenfield.
+
+   **Modo plataforma** quando o produto é a estrutura de contas: conta nova, mudança de conta, SCP, trilha da Organization, acesso entre contas, ou um repo de plataforma sem app. Leia `phases/platform.md`. Ele se combina com o modo evolução quando a entrada é um `CHG-NNN`.
 
 2. **Detectar estado (greenfield).** Verifique se `docs/infra/` existe no projeto target. Se sim, liste os artefatos presentes e pergunte: **retomar**, **revisar fase específica**, ou **recomeçar**. Pule fases já concluídas a menos que o usuário peça revisão.
 
@@ -57,7 +70,7 @@ Ao ativar a skill:
    - na **ativação e na fase 1/2**: avise uma vez ("Infracost não está instalado; ele é obrigatório a partir da fase 3 — dá pra instalar enquanto desenhamos") e **siga**;
    - na **entrada da fase 3 e do E2**: **pare**. Sem Infracost não existe verde de infra, e degradar em silêncio é pior que parar — a conta passaria a ser conferida pelo mesmo ator que escreveu o Terraform.
 
-7. **Confirmar que existe sistema pra colocar em produção.** Esta skill pressupõe código construído. Se o repo não tem app rodando, diga ao usuário que a ordem do arranque é `ddd-architect` → `ui-architect` → esta, e confirme antes de seguir. Desenhar infra pra um sistema que ainda não existe produz premissas inventadas.
+7. **Confirmar que existe sistema pra colocar em produção** (não se aplica ao modo plataforma: lá o produto é a estrutura de contas, e quem a consome são os repos das aplicações). Esta skill pressupõe código construído. Se o repo não tem app rodando, diga ao usuário que a ordem do arranque é `ddd-architect` → `ui-architect` → esta, e confirme antes de seguir. Desenhar infra pra um sistema que ainda não existe produz premissas inventadas.
 
 8. **Rodar fase a fase, com checkpoint.** Leia o arquivo de método da fase, conduza o trabalho em conversa, escreva o artefato usando o template correspondente, apresente, pause. Não avance sem ordem do usuário.
 
@@ -85,6 +98,7 @@ O checkpoint da **fase 2** é duplo e não pode ser abreviado: *"a topologia est
 - **Não decida topologia na fase 1.** Fase 1 é sobre o que o sistema É e como é usado. Serviço da AWS, tamanho de instância e desenho de rede são fase 2. Se você está dizendo "usa Fargate", parou de levantar perfil e começou a projetar.
 - **Em modo evolução: editar, não reescrever; escopo = fatia; sem commit de entrega.** A análise de impacto **para no checkpoint humano** e inclui o delta de custo mensal. Artefatos existentes são editados com entrada no histórico de revisões (`CHG-NNN`). Quem aterrissa é a `feature-loop`.
 - **Valor de segredo nunca passa pelo Terraform, pelo pipeline nem pelo chat.** Ficaria em claro no state, no plan e no log. O Terraform cria o parâmetro vazio; o humano preenche pelo CLI; o build-log registra o nome e a data, nunca o valor. Ver "Segredos" em `templates/platforms/aws.md`.
+- **Com mais de uma aplicação, a conta é por aplicação e o bootstrap é instância.** A base de conta vira módulo num repo de plataforma; a management account fica só com governança; regra que precisa valer contra o próprio pipeline vai **acima** da conta (SCP), não na policy dele. Ver `phases/platform.md`.
 - **O bootstrap é a exceção nomeada a "Terraform só pelo pipeline" — de *quem* e *quando*, não de *com qual credencial*.** O pipeline não pode criar o papel que ele mesmo assume; a stack mínima (OIDC, papel de deploy, state, auditoria) é aplicada uma vez, localmente, por default pelo humano, com papel administrativo de curta duração — nunca root, nunca usuário com chave de acesso. Ver 3.0 em `phases/03-implementation.md`.
 
 ## Agents (dependências)
@@ -113,4 +127,5 @@ Geração de Terraform fica no orquestrador (sequencial, com checkpoint por sub-
 - `agents/infra-cost-estimator.md` — precificador cego da fase 2 (no repo da skill)
 - `phases/03-implementation.md` — fase 3: pré-voo (Infracost, credencial e conta certas), bootstrap como exceção nomeada, o ciclo por sub-fase (plan na íntegra → Infracost × estimativa → confirmação → `apply` → smoke → build-log), sub-fases 3.0–3.4 com o smoke de cada uma
 - `phases/04-cost-guardrails.md` — fase 4: tags ativadas no Billing, budget em degraus, alarme de duty cycle ("continua ligado fora da janela"), higiene como código, loop de right-sizing com gatilhos, primeira fatura contra a estimativa
+- `phases/platform.md` — modo plataforma: inventário da Organization, layout de contas, guarda-corpos SCP com prova por tentativa real, trilha da Organization, acesso humano, base de conta como módulo, ordem de construção (SCP por último) e migração de base entre contas
 - `phases/evolution.md` — modo evolução (brownfield): E1 com delta de custo pelo agent cego e checkpoint duro → E2 calibrada pelo peso (trivial / sub-fase / sub-fases da fase 3) com `infracost diff` → E3 artefatos + `04-convencoes-de-infra.md` + relatório, sem commit de entrega; inclui o caso "docs/infra sem Terraform aplicado" e o tipo remoção

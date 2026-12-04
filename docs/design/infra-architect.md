@@ -258,6 +258,29 @@ perfil ficaria significativamente mais barato fora da AWS, ela **diz isso no che
 perfil, AWS custa ~$X; existe plataforma onde custaria menos") e segue em AWS. É informação pro
 usuário decidir fora da skill, não um desvio que a skill toma sozinha.
 
+## Modo plataforma (várias contas)
+
+O desenho original assumia **um sistema, uma conta, um repositório**. Isso deixa de valer na segunda
+aplicação da mesma Organization. Uma conta só, com stacks separadas, deixa o pipeline de uma aplicação
+alcançar a outra sempre que alguma permissão do papel de deploy não cabe em prefixo. Um bootstrap
+copiado entre repositórios deriva na primeira correção. O caso real é a CHG-034 do
+`fitness-agent-v2`: a prontidão bloqueou o handoff (PROC-055 daquele repo) porque a skill não tinha
+método para Organizations, SCP, trilha da Organization nem migração de base entre contas.
+
+**Decisões do modo:**
+- **Uma conta por aplicação e ambiente.** A management account fica só com governança.
+- **Três raízes num repositório de plataforma privado:** `management/`,
+  `modules/account-baseline/` e `accounts/<app>-<env>/`. O repo da aplicação fica só com o workload.
+- **Tudo aplicado pelo humano.** É a exceção do bootstrap estendida: nenhum pipeline administra a
+  Organization.
+- **SCP para o que tem de valer contra o próprio pipeline**, anexada a uma OU, por último na ordem de
+  construção, com prova por tentativa real e prova do caminho legítimo.
+- **Migração em quatro tempos:** criar, provar, trocar o consumidor, desmontar a origem.
+
+**Risco aceito:** a forma exata das negações (chaves de condição, exclusões de serviços globais,
+limites de SCP) muda com a AWS. O método manda consultar a documentação viva com data em vez de
+fixar listas, pelo mesmo princípio que proíbe preço de memória.
+
 ## Integração com as irmãs
 
 - **Lê** `docs/ddd/03-architecture.md` (topologia lógica, comunicação, consistência → requisitos de infra) e o código (Dockerfile existente? migrations? filas?). **Não modifica** artefatos de DDD/UI.

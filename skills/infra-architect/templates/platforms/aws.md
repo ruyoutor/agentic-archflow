@@ -111,6 +111,21 @@ independentemente da região do resto.
 > snapshots, S3, ECR), NAT Gateway, ALB, EIP alocado e interface endpoints continuam correndo. A fase
 > 2 declara esse piso como linha explícita.
 
+## Organização e contas
+
+- **Uma aplicação, uma conta — por ambiente.** Com a segunda aplicação, a conta única deixa de servir:
+  o papel de deploy de uma alcança a outra sempre que alguma permissão não cabe em prefixo. Cada
+  aplicação e ambiente recebe uma conta-membro da Organization.
+- **A management account só governa.** Organization, acesso humano, trilha da Organization, SCPs e
+  budgets consolidados. SCP não se aplica a ela, então workload ali fica sem a camada que protege
+  todas as outras.
+- **O que tem de valer contra o próprio pipeline vai acima da conta.** Região, auditoria,
+  criação/alteração de papéis e a própria base vão em SCP, anexada a uma OU. A policy do papel de
+  deploy é o que o pipeline pode fazer; a SCP é o que ninguém na conta pode fazer.
+- **A base de conta é módulo, num repo de plataforma privado**, aplicado pelo humano. O repo do app
+  consome as saídas (ARN do papel, bucket de state) e fica só com o workload.
+- Método, ordem de construção e migração: `phases/platform.md`.
+
 ## Identidades e bootstrap
 
 - **Humano:** papel/permission set administrativo de curta duração (Identity Center ou equivalente),
@@ -122,7 +137,7 @@ independentemente da região do resto.
   Nenhum segredo da AWS no provedor de CI.
 - **Runtime:** papel da task/função, escopado aos recursos que o app usa (parâmetros, bucket da
   réplica, modelo gerenciado). O app não recebe chave da AWS por variável de ambiente.
-- **Bootstrap:** stack mínima em `infra/bootstrap/` — provedor OIDC, papel de deploy, bucket de
+- **Bootstrap:** com conta por aplicação, é uma **instância do baseline** no repo de plataforma (`accounts/<app>-<env>/`), não um diretório do app. Com conta única, a stack mínima fica em `infra/bootstrap/` — provedor OIDC, papel de deploy, bucket de
   state, trilha de auditoria — aplicada **uma vez, localmente, pelo humano** (é a exceção nomeada a
   "Terraform só pelo pipeline": o pipeline não pode criar o papel que assume). State começa local e
   é migrado para o bucket recém-criado (`terraform init -migrate-state`); o build-log registra quem
