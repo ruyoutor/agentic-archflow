@@ -65,7 +65,8 @@ Por corte, o orquestrador prepara o **contrato** e despacha os dois agents:
      (senão o teste do pai quebra com "No X export defined on the mock"). É tarefa do orquestrador,
      não dos agents (lição do dogfood 4.4).
 6. **Checkpoint por corte:** build + lint + testes verdes + **verificação na tela** pelo Playwright
-   MCP (seção do arquivo de stack): estados do spec, teclado, console. Registre no `04-build-log.md`
+   MCP (seção do arquivo de stack): estados do spec, teclado, console, e o linter de acabamento
+   visual nas rotas do corte. Registre no `04-build-log.md`
    com proveniência (cada elemento → campo do contrato) e o que a verificação na tela encontrou.
 
 ## Protocolo do contrato de convergência (vale em 4.1..N e no modo evolução)

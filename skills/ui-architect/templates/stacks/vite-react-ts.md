@@ -245,7 +245,19 @@ corte, com `npm run dev` no ar:
   (dados reais quando o backend estiver no ar), percorre os controles **por teclado** e lê o console.
   Ele enxerga a página pela árvore de acessibilidade — o que o agente não consegue alcançar por ali,
   um leitor de tela também não alcança. Achado vira correção no spec (protocolo da fase 4), não
-  remendo direto.
+  remendo direto. Configure o MCP com `--isolated` (perfil em memória): o perfil persistente padrão
+  só aceita um navegador por vez, e duas sessões em paralelo travam uma à outra.
+- **Linter de acabamento visual** nas telas que a fatia tocou, desktop e celular:
+  ```bash
+  npx impeccable@4.13.16 detect http://localhost:5173/<rota> ...
+  npx impeccable@4.13.16 detect --viewport 390x844 http://localhost:5173/<rota> ...
+  ```
+  Determinístico, sem LLM, nada instalado no projeto. Pega contraste, linha longa demais,
+  espaçamento apertado, hierarquia de título e os cacoetes conhecidos de UI gerada por IA. Só no
+  **modo URL** — apontado para os arquivos `.tsx` ele só faz busca de texto e deixa passar a maior
+  parte. Versão fixa de propósito: atualizar é decisão, não acidente. Não use o hook nem a skill do
+  Impeccable (o hook roda fora da aprovação). Ele avalia só os estados que os dados do momento
+  mostram, e não julga se a tela é boa — isso continua sendo revisão.
 - **Claude in Chrome é opcional**, para depurar ao vivo com o autor olhando, no Chrome dele
   (`claude --chrome`; só local, com login claude.ai). Ligue só quando for usar — carregado o tempo
   todo, pesa no contexto.

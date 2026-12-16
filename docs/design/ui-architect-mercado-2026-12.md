@@ -32,13 +32,26 @@ mercado usa", é:
 | 8 | **Bug de UI só se edita com reprodução vermelha antes** (teste RTL ou script Playwright) | 0 | Matt Pocock, `diagnosing-bugs` |
 | 9 | **Higiene da stack**: shadcn migrou para o pacote unificado `radix-ui` (há `shadcn migrate radix`) e para o pacote `cn`; react-hook-form fica — complementa as actions do React 19 | 0 | ui.shadcn.com/docs/changelog; react-hook-form.com/integrations/react-19 |
 
+## Adotado depois do teste — detector do Impeccable, só modo URL (16/12/2026)
+
+Rodado em modo leitura no `web/` do fitness-agent-v2 (v4.13.16), backend e front em portas próprias
+com cópia do banco:
+
+| Modo | Resultado | Leitura |
+|---|---|---|
+| Arquivos `.tsx` | 0 achados no projeto; num componente ruim de propósito, pegou 3 de 7 problemas | Só busca de texto em TSX: card em card, título pulando nível, emoji como ícone e `transition: all` passaram. **Não usar** |
+| Página renderizada (4 telas desktop + 2 celular) | 2 achados, ambos reais, nenhum falso positivo: selo "ORDINÁRIO" com contraste 2,5:1; notas do preparador com ~185 caracteres por linha no desktop | **Usar** |
+
+Nenhum sinal de "UI com cara de IA" nas telas — a fase 3 travando os tokens fez o trabalho. Limites:
+é linter de acabamento, não julgamento de design; só avalia os estados que os dados do momento
+mostram. Entrou na verificação na tela com versão fixa, via `npx`, sem hook nem skill.
+
+Achado colateral do mesmo teste: o Playwright MCP com perfil persistente (padrão) trava quando outra
+sessão já abriu o navegador. Corrigido com `--isolated` na configuração do MCP, e a regra foi para o
+arquivo de stack.
+
 ## Em observação (não entra agora)
 
-- **Detector do Impeccable** (`npx impeccable detect`): ~60 regras determinísticas de qualidade de UI
-  (espaçamento, hierarquia de título, contraste, cor fora de token), sem LLM, saída SARIF. É a ideia
-  mais interessante do lote, mas o pacote é grande (binário baixado em `~/.impeccable/bin/`, hooks que
-  rodam fora da aprovação, telemetria opcional). **Teste antes de decidir:** rodar só o comando avulso
-  numa fatia real e ver quanto do resultado é sinal em Tailwind + shadcn.
 - **Regressão visual por screenshot** (`toMatchScreenshot` do Vitest): só é confiável em ambiente
   padronizado. Reavaliar quando houver CI.
 - **Storybook MCP** (10.3, abr/2026): exige Storybook rodando e não tem regressão visual. Pesado para
