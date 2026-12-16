@@ -73,6 +73,7 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 |---|---|
 | Trivial (copy, estilo, ajuste de layout) | edite direto + rode a suíte. |
 | Componente/tela **novo** | fluxo padrão da fase 4.1..N escopado: hooks em `api.ts` → stubs com `data-testid` do spec → **commit de congelamento** → `ui-component-code-generator` ∥ `ui-component-test-generator` (cegos, convergem pelo spec promovido). |
+| **Bug** de UI | reprodução que **falha** antes de editar (teste RTL ou roteiro no Playwright MCP) — ela vira o teste de regressão da fatia; depois, o caminho da linha que couber. |
 | Componente **existente alterado** | protocolo cirúrgico: atualize o **spec primeiro** (o que muda e o que fica na superfície testável) → **commit de congelamento** → despache os agents em modo edição (passe os arquivos existentes de código E teste, com a instrução de preservar o que o spec manteve) — ou edite direto se trivial. |
 
 **O commit de congelamento** (`docs(ui): congela spec da fatia CHG-NNN`) entra **antes** do despacho e
@@ -92,8 +93,9 @@ Registre a calibragem no build-log — é a lição da próxima fatia.
   conserta-se no **spec** e volta aos agents; build-log registra **quem achou** e a assimetria de
   duração. Em modo edição isso vale com mais força: os agents recebem arquivos **existentes**, então
   um spec desatualizado no meio do voo produz regressão em código já entregue.
-- **Reconciliação:** `npm run build` + `vitest run` na suíte **completa**, e **leia o código
-  entregue** — não aceite o relato de palavra. Teste antigo vermelho é sinal de preservação violada;
+- **Reconciliação:** `npm run build` + `npm run lint` + `vitest run` na suíte **completa**, e **leia o
+  código entregue** — não aceite o relato de palavra. Depois, **verificação na tela** pelo Playwright
+  MCP nos estados que a fatia tocou (seção do arquivo de stack). Teste antigo vermelho é sinal de preservação violada;
   teste vs. código do corte divergindo é spec ambíguo — conserte a **causa**, nunca afrouxe o teste.
   Mudar asserção de teste existente é decisão explícita, registrada.
 - **Proveniência:** cada elemento novo rastreia a um campo do contrato; nada renderiza sem fonte.

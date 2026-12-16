@@ -17,14 +17,20 @@ reexecutar**.
 - Tokens da fase 3 → `tailwind.config`/CSS vars + tema shadcn (ponte token→produção).
 - App shell: providers (QueryClient), router, base URL por env (+ proxy de dev pro backend).
 - Camada base: `lib/api/client.ts` (verbos + `ApiError`), `lib/format.ts`, `lib/api/errors.ts`.
-- Setup de testes: Vitest + RTL + jsdom (`src/test/setup.ts`).
-- Verificar: `npm run build` verde.
+- Setup de testes: Vitest + RTL + jsdom (`src/test/setup.ts`) + helper de axe (`src/test/a11y.ts`).
+- React Compiler ligado no plugin React do Vite (siga o guia de instalação do react.dev para a versão
+  corrente — via context7, não de memória).
+- Lint com as fronteiras (seção "Fronteiras" do arquivo de stack): `.oxlintrc.json` com as regras por
+  camada + **prova de que morde** (import proibido de propósito → `npm run lint` falha → apaga).
+- Rotas de página com `lazy`.
+- Verificar: `npm run build` e `npm run lint` verdes.
 
 ## 4.1..N — Cortes verticais (um por use case/tela)
 Por corte, o orquestrador prepara o **contrato** e despacha os dois agents:
 
 1. **Contrato de dados:** escreva os hooks em `features/<x>/api.ts` (query/mutation) a partir
-   dos tipos da OpenAPI. Signatures fixas — é o que os dois agents consomem.
+   dos tipos da OpenAPI. Signatures fixas — é o que os dois agents consomem. Feature nova ganha
+   também a sua entrada de fronteira no `.oxlintrc.json`, com a prova de que morde.
 2. **Stubs de componente:** crie os `.tsx` com a **props interface** + um esqueleto que já
    posiciona os `data-testid` declarados no spec (lógica como TODO). Isso ancora a superfície
    testável: o code-gen preenche sem mover os testids; o test-gen asserta os mesmos.
@@ -48,8 +54,8 @@ Por corte, o orquestrador prepara o **contrato** e despacha os dois agents:
    > congelamento do passo 3 — worktree é criado do git, e o que estiver untracked simplesmente não
    > existe lá (um agent trabalhando contra uma árvore sem o contrato produz trabalho plausível e
    > inútil, sem erro nenhum).
-5. **Reconciliação:** recolha os `*.test.tsx` do worktree do agent de teste; rode `npm run build` e
-   `vitest run` (**suíte completa**, não só os arquivos do corte) — e **leia o código entregue**; não
+5. **Reconciliação:** recolha os `*.test.tsx` do worktree do agent de teste; rode `npm run build`,
+   `npm run lint` e `vitest run` (**suíte completa**, não só os arquivos do corte) — e **leia o código entregue**; não
    aceite o relato de palavra. Teste vermelho por
    selector/copy que não bate é **sinal**, não ruído: ou o code-gen não honrou o spec, ou o spec
    estava ambíguo. Conserte a **causa** (pelo spec — ver o protocolo), nunca
@@ -58,8 +64,9 @@ Por corte, o orquestrador prepara o **contrato** e despacha os dois agents:
      pai já testado, atualize o `vi.mock` do teste do pai para cobrir o novo hook que o filho usa
      (senão o teste do pai quebra com "No X export defined on the mock"). É tarefa do orquestrador,
      não dos agents (lição do dogfood 4.4).
-6. **Checkpoint por corte:** build verde + testes + screenshot ao vivo (quando o backend estiver
-   no ar). Registre no `04-build-log.md` com proveniência (cada elemento → campo do contrato).
+6. **Checkpoint por corte:** build + lint + testes verdes + **verificação na tela** pelo Playwright
+   MCP (seção do arquivo de stack): estados do spec, teclado, console. Registre no `04-build-log.md`
+   com proveniência (cada elemento → campo do contrato) e o que a verificação na tela encontrou.
 
 ## Protocolo do contrato de convergência (vale em 4.1..N e no modo evolução)
 
@@ -97,7 +104,8 @@ roda sozinho é acesso livre ao gabarito**. Nessa janela, *"o agent de teste rel
 de vazamento, não de sucesso** — o verde é da reconciliação, que é do orquestrador.
 
 ## 4.Z — Smoke
-Suíte completa (`vitest run`) + build + verificação visual ao vivo da app inteira contra o backend.
+Suíte completa (`vitest run`) + build + lint + verificação na tela (Playwright MCP) da app inteira
+contra o backend.
 
 ## Fechamento de corte — destilar, promover, rotear (não opcional)
 

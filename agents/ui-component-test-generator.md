@@ -76,12 +76,21 @@ preciso.
 aparece" só prova algo se o dado que a produziria **estiver preenchido** na fixture. Assertar
 ausência com o campo `null` não prova nada: não havia o que mostrar.
 
+**5. Valor esperado é literal do spec, nunca recalculado.** `toBe('R$ 37,85')`, não uma expressão
+que refaz a conta (`(3785 / 100).toFixed(2)`). Refazer no teste o cálculo do código reproduz o mesmo
+erro e passa verde junto com ele — é a tautologia entrando pela porta dos fundos. Se o spec não traz
+o valor esperado, flagga em "Ambiguidades".
+
+**6. Fixture declara o tipo gerado.** `const dto = { ... } satisfies XxxDTO` (de `types.gen.ts`): mock
+que devolve um formato que o backend nunca devolveria quebra no `tsc`. Complementa a regra 3 — o tipo
+pega campo inventado ou de tipo errado; a regra 3 pega o `null` que o tipo não declara.
+
 ## Cobertura mínima por tipo
 
 | Tipo | O que cobrir |
 |---|---|
 | Apresentação | Render com props do spec → conteúdo/superfície testável visível. |
-| Container / Página | Os 4 estados (loading/vazio/erro/carregado) via mock de `isPending`/`data`/`error`; no erro `isSetupPending`, o CTA aparece. |
+| Container / Página | Os 4 estados (loading/vazio/erro/carregado) via mock de `isPending`/`data`/`error`; no erro `isSetupPending`, o CTA aparece. Em **cada** estado, `await expectNoA11yViolations(container)` (helper de `src/test/a11y.ts`). Vazio e erro: a ação de saída declarada no spec está presente. |
 | Formulário | Schema (safeParse) válido/ inválido por campo; submit inválido → mensagens de validação; (opcional) submit válido chama o `mutate` mockado. |
 | Lógica pura (format, conversão, sinal) | Teste unitário direto — é onde bug de dinheiro/percentual se esconde. |
 

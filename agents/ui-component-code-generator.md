@@ -30,7 +30,10 @@ Você implementa a UI de um corte vertical — componentes e telas que consomem 
 ## Convenções (default Vite+React+TS+Tailwind+shadcn)
 
 - Um componente por arquivo, co-localizado na feature; nome reflete o que o usuário vê.
-- Componha das primitivas shadcn (`components/ui/`) — não reescreva botão/input.
+- Componha das primitivas shadcn (`components/ui/`) — não reescreva botão/input. Antes de criar algo, procure o equivalente em `components/shared/` e nos elementos nativos que o design system já estiliza; se o que você precisa existe em **outra feature**, não importe de lá (a fronteira de lint barra) — flagga em "Ambiguidades" para o orquestrador decidir se sobe para `shared/`.
+- Sem `useMemo`/`useCallback`/`memo` por precaução: o React Compiler memoiza. Só com motivo que ele não cobre, declarado em uma linha.
+- Queries independentes disparam juntas; não monte o filho só depois que o pai recebeu o dado dele (cascata).
+- Skeleton com a forma do conteúdo final; vazio e erro sempre com a ação de saída que o spec declara.
 - Estado de servidor pelos hooks (TanStack Query); formulários com react-hook-form + zod (`zodResolver`).
 - Dinheiro em **centavos** → `formatBRL`/`formatBRL2`; `percentageDifference` é razão → `formatPct` (×100). Erros → `ApiError` + `messageForError`.
 - Tailwind com os tokens do design system (fase 3); `prefers-reduced-motion` em animações; foco visível.
@@ -77,7 +80,7 @@ Você implementa a UI de um corte vertical — componentes e telas que consomem 
 
 ## Verificação obrigatória
 
-Antes de retornar, rode `npm run build --prefix <web>` (tsc -b && vite build). Se não der exit 0, corrija. **Não retorne com build quebrado.**
+Antes de retornar, rode `npm run build --prefix <web>` (tsc -b && vite build) e `npm run lint --prefix <web>`. Se algum não der exit 0, corrija — violação de fronteira se corrige movendo o import, nunca desligando a regra. **Não retorne com build ou lint quebrado.**
 
 ## Formato de retorno (obrigatório)
 
@@ -95,4 +98,5 @@ Antes de retornar, rode `npm run build --prefix <web>` (tsc -b && vite build). S
 
 ## Build status
 npm run build: <exit code>
+npm run lint: <exit code>
 ```

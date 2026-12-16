@@ -21,6 +21,13 @@ projetos; o que é específico do projeto (tokens, telas) vive no `docs/ui/03-de
 | Formulários | **react-hook-form + zod** | validação tipada, schema = fonte da verdade do form. |
 | Roteamento | **React Router** | rotas para drill-down (consolidado → ativo → lançamento). |
 | Testes | **Vitest + React Testing Library** | mesmo motor do Vite; testa comportamento, não implementação. |
+| Compilação | **React Compiler** | memoização automática no build. Norma oficial do React (1.0 estável desde out/2025): em código novo, `useMemo`/`useCallback`/`memo` à mão deixam de ser decisão do agente. |
+| Lint | **oxlint** (o que o template do Vite traz) | regras de hooks e **fronteira entre features** nativas — sem ESLint e sem plugin extra. Ver "Fronteiras". |
+| Acessibilidade em teste | **axe-core** (1 dev dep, Deque) | piso automático de acessibilidade dentro da suíte Vitest. Ver "Acessibilidade". |
+
+Cada linha desta tabela paga o seu peso. Antes de acrescentar lib ou ferramenta, aplique a política
+de dependência da skill (`SKILL.md`, regras transversais) — o estudo que fixou esta stack e o que
+ficou de fora, com motivo, está em `docs/design/ui-architect-mercado-2026-12.md` no repo das skills.
 
 ## Estrutura de pastas — cortes verticais por feature
 
@@ -58,6 +65,52 @@ web/
   .env.example           # VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
+## Fronteiras — verificadas pelo lint, não pela memória
+
+A organização por feature só protege enquanto ninguém atravessa a fronteira; convenção escrita não
+segura isso (é o acoplamento que mais envelhece mal, e o agente atravessa sem perceber). As regras:
+
+- **Feature não importa outra feature.** O que duas features precisam vai para `components/shared/`
+  ou `lib/`; quem compõe features é `app/` (rotas).
+- **Camada compartilhada não importa feature nem `app/`** (`components/**`, `lib/**`).
+- **Import entre pastas usa o alias `@/`**; relativo só para o mesmo diretório (`./`). `../` é
+  proibido — é o que torna as regras acima verificáveis por padrão de caminho.
+- **Sem ciclos** (`import/no-cycle`).
+
+Implementação em `.oxlintrc.json`, com `no-restricted-imports` (`patterns`, sintaxe gitignore) em
+`overrides` por pasta, mais `import/no-cycle`:
+
+```jsonc
+{
+  "plugins": ["react", "typescript", "oxc", "import"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "import/no-cycle": "error",
+    "no-restricted-imports": ["error", { "patterns": [{ "group": ["../*"], "message": "Use o alias @/." }] }]
+  },
+  "overrides": [
+    { "files": ["src/components/**", "src/lib/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [
+        { "group": ["../*"], "message": "Use o alias @/." },
+        { "group": ["@/features/*", "@/app/*"], "message": "Camada compartilhada não importa feature nem app." }
+      ] }] } },
+    // uma entrada por feature — criada junto com a pasta da feature
+    { "files": ["src/features/treino/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [
+        { "group": ["../*"], "message": "Use o alias @/." },
+        { "group": ["@/features/*", "!@/features/treino", "!@/features/treino/**", "@/app/*"],
+          "message": "Feature não importa outra feature: mova o que é comum para components/shared ou lib." }
+      ] }] } }
+  ]
+}
+```
+
+- Override **substitui** a regra para aqueles arquivos — por isso o padrão `../*` se repete em cada
+  entrada. Confirme a sintaxe na doc do oxlint (context7) no scaffold.
+- **Prova de que a regra morde:** na fundação e a cada feature nova, crie um import proibido de
+  propósito, rode `npm run lint`, confirme que **falha**, apague. Regra de lint mal configurada passa
+  em silêncio, e a fronteira volta a ser só convenção sem ninguém notar.
+
 ## Camada de dados — o contrato é o único acoplamento
 
 - **Tipos gerados da OpenAPI.** Gere `lib/api/types.gen.ts` a partir do `openapi.yaml`
@@ -71,6 +124,20 @@ web/
   parâmetros (`['portfolio', benchmark]`) pra cache correto na troca de benchmark.
 - **Mutations invalidam o que afetam:** registrar/editar/ignorar trade → invalida
   `['portfolio']` e `['trades']` (o consolidado reflete na hora).
+
+## Desempenho — na ordem do que mais custa
+
+A ordem importa: o que pesa numa SPA é **espera em cascata** e **tamanho do bundle**, não re-render.
+Re-render é o último item, e o React Compiler já cuida da maior parte.
+
+1. **Sem cascata de requisições.** Queries independentes de uma tela disparam juntas (hooks lado a
+   lado, ou `useQueries`); só encadeia (`enabled`) quando uma depende do **resultado** da outra.
+   Componente pai que espera o dado para só então montar o filho que busca o dele é cascata escondida.
+2. **Cada rota carrega sob demanda** (`lazy` do React Router por rota de página). A rota inicial não
+   paga o código das outras.
+3. **Re-render** só com medição em mão (React DevTools Profiler) — nunca preventivo.
+
+Regras de servidor/RSC de guias como o `react-best-practices` da Vercel não se aplicam a esta SPA.
 
 ## Dinheiro e formatação (proveniência do contrato)
 
@@ -99,6 +166,15 @@ web/
 ## Componentes
 
 - Componha a partir das primitivas shadcn (`components/ui/`). Não reescreva botão/input do zero.
+- **Antes de criar, procure o que já existe** (DRY): primitiva shadcn, componente em
+  `components/shared/`, elemento nativo que o design system já estiliza (`<Input type="date">` antes
+  de um calendário próprio). Componente novo que duplica um existente diverge dele com o tempo.
+- **Memoização é do compilador.** Não escreva `useMemo`/`useCallback`/`memo` por precaução; só com
+  motivo que o compilador não cobre (identidade exigida por uma API externa, medição em mão) — e aí
+  uma linha dizendo qual.
+- shadcn/ui: o estilo atual usa o pacote unificado `radix-ui` (não os `@radix-ui/react-*` avulsos) e
+  o `cn` do pacote `cn`. Projeto antigo migra com `shadcn migrate radix`; confirme no changelog do
+  shadcn no scaffold.
 - Um componente por arquivo, co-localizado na feature. Nome reflete o que o usuário vê
   (`StaleBadge`, `BenchmarkToggle`), não o mecanismo.
 - Componentes de dado recebem dados já tipados (do hook), não fazem fetch dentro — separe
@@ -108,8 +184,11 @@ web/
 
 Toda tela que lê API trata os três, sem exceção (a UI nunca renderiza fingindo dado):
 
-- **Loading:** skeleton, não spinner solto, em tabelas/cards densos.
+- **Loading:** skeleton, não spinner solto, em tabelas/cards densos. O skeleton tem **a forma do
+  conteúdo final** (mesmas linhas, colunas e alturas): quando o dado chega, nada salta de lugar.
 - **Vazio:** convite à ação ("Nenhuma trade ainda — importe do Investidor10"), não beco sem saída.
+- **Todo estado tem saída.** Vazio e erro oferecem o próximo passo ou o caminho de recuperação
+  (importar, atualizar, tentar de novo, voltar); tela sem ação possível é defeito, não estado.
 - **Erro `503` (`quote_unavailable` / `factor_series_unavailable`):** estado específico que
   chama a ação de refresh ("Cotações desatualizadas — atualize pra ver o consolidado").
 - **Dado desatualizado:** `benchmarkAsOf` vira indicador visível de defasagem (badge/carimbo),
@@ -118,6 +197,21 @@ Toda tela que lê API trata os três, sem exceção (a UI nunca renderiza fingin
 ## Acessibilidade e motion
 
 - WCAG AA: foco visível, navegação por teclado, labels em controles, contraste.
+- **Piso automático: axe em todo teste de tela.** Helper único em `src/test/a11y.ts`, chamado em
+  cada estado testado de página/container:
+  ```ts
+  import axe from 'axe-core'
+  import { expect } from 'vitest'
+
+  export async function expectNoA11yViolations(container: Element) {
+    // jsdom não calcula cor renderizada: contraste é garantido nos pares de token da fase 3
+    const { violations } = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+  }
+  ```
+  É **piso, não conformidade**: a automação pega só parte dos problemas (38–57% nas medições da
+  Deque). Teclado, ordem de foco e leitura dos fluxos críticos continuam sendo revisão — e o
+  passeio pela tela (abaixo) cobre o teclado.
 - Respeite `prefers-reduced-motion` — animações (count-up, desenho de barra) só com motion ligado.
 - Tabela densa no desktop; no mobile, layout enxuto (consolidado primeiro, drill-down sob demanda).
 
@@ -135,6 +229,28 @@ Ex.: `quote_unavailable` → "Cotação indisponível. Atualize as cotações e 
 - Formatação (centavos→R$, razão→%) tem teste unitário em `lib/format.ts` — é onde bug de
   dinheiro se esconde.
 - Não testar shadcn/ui (é vendado/terceiro). Testar a composição e a lógica da feature.
+- **Valor esperado vem do spec, nunca recalculado.** `expect(formatBRL(3785)).toBe('R$ 37,85')`, não
+  ``toBe(`R$ ${(3785 / 100).toFixed(2)}`)``: refazer a conta do código no teste reproduz o mesmo erro
+  e passa verde junto com ele.
+- **Fixture tipada pelo contrato.** Dado de mock declara o tipo gerado da OpenAPI
+  (`const snapshot = { ... } satisfies PortfolioSnapshotDTO`): mock que devolve o que o backend nunca
+  devolveria quebra no `tsc`, não em produção.
+
+## Verificação na tela — o agente olha o que construiu
+
+Teste verde prova que o DOM bate com o spec, não que a tela funciona no navegador. Ao fim de cada
+corte, com `npm run dev` no ar:
+
+- **Playwright MCP é o padrão.** O agente navega até a tela, passa pelos estados que o spec declara
+  (dados reais quando o backend estiver no ar), percorre os controles **por teclado** e lê o console.
+  Ele enxerga a página pela árvore de acessibilidade — o que o agente não consegue alcançar por ali,
+  um leitor de tela também não alcança. Achado vira correção no spec (protocolo da fase 4), não
+  remendo direto.
+- **Claude in Chrome é opcional**, para depurar ao vivo com o autor olhando, no Chrome dele
+  (`claude --chrome`; só local, com login claude.ai). Ligue só quando for usar — carregado o tempo
+  todo, pesa no contexto.
+- **Bug de UI:** antes de editar, reproduza com um teste RTL ou um roteiro no Playwright que
+  **falhe**. Sem vermelho antes, não há como saber se a correção corrigiu.
 
 ## Separabilidade (monorepo → repo próprio)
 
