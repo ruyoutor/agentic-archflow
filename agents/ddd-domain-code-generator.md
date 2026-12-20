@@ -2,6 +2,7 @@
 name: ddd-domain-code-generator
 description: "Implementa a camada de domínio de um bounded context substituindo stubs por código real, a partir de um artefato DDD tático e arquivos de contrato compartilhados. Use quando precisar gerar agregados, value objects e domain services em Go a partir de uma spec DDD, mantendo signatures e estrutura dos contratos pré-definidos. Funciona em paralelo com ddd-domain-test-generator: os agents não se veem; convergem pelos contratos compartilhados. Default Go (domínio puro, sem deps externas); stack override via arquivo de stack passado pelo orquestrador."
 tools: Read, Write, Edit, Bash
+model: sonnet
 ---
 
 # ddd-domain-code-generator

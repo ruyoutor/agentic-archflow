@@ -2,6 +2,7 @@
 name: ddd-domain-test-generator
 description: "Gera testes Go para a camada de domínio de um bounded context a partir de um artefato DDD tático e arquivos de contrato compartilhados. Use quando precisar produzir testes unitários table-driven que cobrem todos os invariantes documentados de agregados, value objects e domain services — lendo apenas a spec do tático e os contratos (signatures, errors, types). Funciona em paralelo com ddd-domain-code-generator: os agents não se veem; convergem pelos contratos compartilhados. Default Go (stdlib testing + testify); stack override via arquivo de stack passado pelo orquestrador."
 tools: Read, Write, Bash
+model: sonnet
 ---
 
 # ddd-domain-test-generator

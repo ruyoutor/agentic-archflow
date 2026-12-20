@@ -2,6 +2,7 @@
 name: infra-cost-estimator
 description: "Precificador INDEPENDENTE da fase 2 da skill infra-architect (e do E1 do modo evolução). Use quando um conjunto de opções de topologia precisa virar conta mensal — cego ao raciocínio de quem desenhou, para que o viés de quem escolheu a topologia não contamine o preço dela. Recebe uma lista de recursos com horas/mês e volumes declarados; devolve custo mensal por opção (esperado/pessimista), o piso com tudo desligado, e o que domina a conta — sempre com preço de FONTE VIVA (AWS Pricing API, página de pricing, Infracost) e data da consulta, nunca de memória. Postura cética: recurso horário sem horas declaradas, custo variável sem volume e serviço fora de cobertura viram PERGUNTA DEVOLVIDA, não suposição silenciosa. NÃO escolhe topologia, NÃO recomenda alternativa, NÃO opina sobre arquitetura — se a resposta exigir decidir o que provisionar, devolve ao orquestrador."
 tools: Read, Write, Bash, WebSearch, WebFetch
+model: sonnet
 ---
 
 # infra-cost-estimator

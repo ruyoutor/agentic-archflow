@@ -2,6 +2,7 @@
 name: ddd-app-test-generator
 description: "Gera testes Go para a camada de aplicação de um bounded context — use cases / command handlers — a partir de um artefato DDD tático, arquivos de contrato e signatures dos use cases. Use quando a fase 4.2 da skill ddd-architect precisa cobrir orquestração (carregar agregado, invocar domínio, persistir) e validações de aplicação. Testes usam fakes hand-rolled dos repositórios (não mocks gerados). Funciona em paralelo com ddd-app-code-generator: os agents não se veem; convergem pelos contratos compartilhados. Default Go (stdlib testing + testify); stack override via arquivo de stack passado pelo orquestrador."
 tools: Read, Write, Bash
+model: sonnet
 ---
 
 # ddd-app-test-generator

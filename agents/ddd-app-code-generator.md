@@ -2,6 +2,7 @@
 name: ddd-app-code-generator
 description: "Implementa a camada de aplicação de um bounded context — use cases / command handlers que orquestram o domínio via interfaces declaradas em contracts.go (repositórios, caches, portas externas). Use quando a fase 4.2 da skill ddd-architect precisa gerar use cases que recebem comandos, validam pré-condições de aplicação (não de domínio), carregam agregados, invocam métodos de domínio, persistem e retornam. Funciona em paralelo com ddd-app-test-generator: os agents não se veem; convergem pelos contratos compartilhados (commands, events, errors, interfaces). Default Go; stack override via arquivo de stack passado pelo orquestrador."
 tools: Read, Write, Edit, Bash
+model: sonnet
 ---
 
 # ddd-app-code-generator

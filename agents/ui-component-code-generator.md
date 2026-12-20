@@ -2,6 +2,7 @@
 name: ui-component-code-generator
 description: "Implementa componentes/telas de UI de um corte vertical a partir de specs de componente, contratos de dados (tipos gerados da OpenAPI + signatures dos hooks em api.ts) e o arquivo de stack. Use quando a fase 4.x da skill ui-architect precisa gerar componentes React que consomem hooks de dados, tratam estados (loading/vazio/erro/carregado) e respeitam a superfície testável declarada no spec (props, data-testid, copy, roles). Funciona em paralelo com ui-component-test-generator: os agents não se veem; convergem pelos contratos compartilhados (spec do componente + tipos da OpenAPI + signatures dos hooks). Default Vite+React+TS+Tailwind+shadcn; stack override via arquivo de stack passado pelo orquestrador."
 tools: Read, Write, Edit, Bash
+model: sonnet
 ---
 
 # ui-component-code-generator

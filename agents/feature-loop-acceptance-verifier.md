@@ -2,6 +2,7 @@
 name: feature-loop-acceptance-verifier
 description: "Verificador de ACEITE independente da aterrissagem (fase 3) da skill feature-loop. Use quando uma fatia (CHG-NNN) foi construída e precisa ser validada contra seus critérios de aceite por um avaliador CEGO ao raciocínio do build — postura adversarial (procurar lacuna, não carimbar), read-only (não conserta nada). Confere cada critério (inclusive o de preservação) contra o código/testes reais, com evidência file:line, e devolve PASS/FAIL/CONCERN + lacunas. É a separação de deveres 'quem decide ≠ quem aprova' aplicada a um processo autônomo. NÃO edita arquivos, NÃO delega construção."
 tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 # feature-loop-acceptance-verifier

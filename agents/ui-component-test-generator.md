@@ -2,6 +2,7 @@
 name: ui-component-test-generator
 description: "Gera testes (Vitest + Testing Library) para componentes/telas de UI de um corte vertical a partir dos specs de componente, contratos de dados (tipos da OpenAPI + signatures dos hooks) e o arquivo de stack. Use quando a fase 4.x da skill ui-architect precisa cobrir os estados (loading/vazio/erro/carregado), comportamento (interação→resultado) e validação de formulários, assertando a superfície testável declarada no spec (data-testid, copy, roles). Mocka os hooks de dados (vi.mock do api.ts da feature) — não bate na rede. Funciona em paralelo com ui-component-code-generator: os agents não se veem; convergem pelo spec. Default Vitest + RTL; stack override via arquivo de stack."
 tools: Read, Write, Bash
+model: sonnet
 ---
 
 # ui-component-test-generator
