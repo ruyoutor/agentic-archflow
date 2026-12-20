@@ -7,9 +7,10 @@ vêm os comandos de build e teste)
 
 A fase 2 decidiu **o quê** e mostrou **quanto**. Esta fase escreve e aplica — e é a única do fluxo
 em que um comando gasta dinheiro de verdade e cria coisa que continua existindo depois que o chat
-fecha. Por isso ela é a mais regrada das quatro: toda sub-fase passa por **plan apresentado →
-Infracost contra a estimativa → confirmação humana → apply → prova de que funcionou → build-log**,
-nessa ordem, sem pular e sem herdar confirmação da sub-fase anterior.
+fecha. Por isso ela é a mais regrada das quatro: toda sub-fase passa por **Trivy sem achado grave
+em aberto → plan apresentado → Infracost contra a estimativa → confirmação humana → apply → prova
+de que funcionou → build-log**, nessa ordem, sem pular e sem herdar confirmação da sub-fase
+anterior.
 
 Diferente das irmãs, as sub-fases **não** são cortes verticais: infra tem dependência real entre
 camadas (não há task sem rede, não há deploy sem imagem, não há pipeline sem papel para assumir). A
@@ -21,18 +22,20 @@ ordem é sequencial e o checkpoint é por sub-fase.
    existe verde de infra, e degradar em silêncio é pior que parar: a conta passaria a ser conferida
    pelo mesmo ator que escreveu o Terraform. (Versão: o Infracost avisa quando há mais nova; atualizar
    é barato e evita cobertura de preço defasada.)
-2. **Terraform presente e a versão anotada.** A versão decide o lock do state (≥ 1.10 usa lock
+2. **Trivy presente.** `command -v trivy`. Ausente → **pare**, pelo mesmo motivo: sem ele a
+   configuração de segurança é conferida só por quem a escreveu.
+3. **Terraform presente e a versão anotada.** A versão decide o lock do state (≥ 1.10 usa lock
    nativo no S3; antes disso, tabela DynamoDB — ver `aws.md`). Não copie o padrão antigo por reflexo.
-3. **A credencial é a certa, e nunca é root.** `aws sts get-caller-identity --profile <perfil>` e
+4. **A credencial é a certa, e nunca é root.** `aws sts get-caller-identity --profile <perfil>` e
    confira o **ID da conta** contra o que a fase 1 registrou. Máquina com vários perfis (pessoal e
    corporativos) é o cenário normal, e `apply` na conta errada não dá erro — dá fatura. Credencial
    de root não se usa nem para bootstrap: o perfil é um papel/permission set administrativo de curta
    duração.
-4. **Provedor de CI detectado pelo remote** (`git remote -v`: GitHub → Actions; Bitbucket →
+5. **Provedor de CI detectado pelo remote** (`git remote -v`: GitHub → Actions; Bitbucket →
    Pipelines). O pipeline da 3.4 nasce para o provedor real, não para o que você conhece melhor.
-5. **Stack do projeto lida.** O `Dockerfile` e o pipeline usam os comandos de build e teste **da
+6. **Stack do projeto lida.** O `Dockerfile` e o pipeline usam os comandos de build e teste **da
    stack** (`go build ./...`, `npm run build`, …). Inventar os comandos dá verde falso no pipeline.
-6. **O ADR não tem `⚠ PERGUNTA` nem `F*` sem decisão.** Se tiver, volte à fase 2 — Terraform escrito
+7. **O ADR não tem `⚠ PERGUNTA` nem `F*` sem decisão.** Se tiver, volte à fase 2 — Terraform escrito
    sobre lacuna é a forma mais cara de descobrir a lacuna.
 
 ## O contrato de entrada: ler o ADR como lista de tarefas
@@ -43,7 +46,8 @@ Antes de escrever uma linha de HCL, extraia do `02-topology.md`:
 - **"o que entra desde o dia 1"** (lifecycle do ECR, retenção de log, `default_tags`, versionamento
   do bucket, desligamento por ociosidade…) — são requisitos desta fase, não da 4;
 - **os riscos aceitos** — o que *não* vai ser construído, para você não construir por reflexo
-  (multi-AZ, NAT, WAF);
+  (multi-AZ, NAT, WAF). São também a **única fonte legítima de supressão** no Trivy: achado que não
+  corresponde a um risco listado aqui não se suprime, se decide;
 - **a conta estimada por linha, com horas/mês** — é contra ela que o Infracost será comparado;
 - **as premissas de volume** — viram `infra/infracost-usage.yml` na 3.0.
 
@@ -57,14 +61,31 @@ histórico de revisões, não se contorna em silêncio no Terraform.
 Toda sub-fase, sem exceção, roda este ciclo:
 
 1. **Escrever** o Terraform (e o que mais a sub-fase pede), conforme `aws.md`.
-2. **Verde de infra** — as três condições, todas obrigatórias:
+2. **Verde de infra** — as quatro condições, todas obrigatórias:
    ```bash
    terraform fmt -check && terraform validate
+   trivy config --severity HIGH,CRITICAL --exit-code 1 ../..   # a árvore infra/ inteira
    terraform plan -out=tfplan
    terraform show -json tfplan > plan.json
    infracost breakdown --path plan.json --usage-file ../../infracost-usage.yml
    ```
+   O Trivy roda **antes** do plan: lê o HCL, não precisa de credencial e aponta arquivo e linha.
+   Cada achado HIGH ou CRITICAL tem três saídas, e "depois eu vejo" não é nenhuma delas:
+   - **corrigir o Terraform** — o default;
+   - **suprimir no recurso**, quando o achado é consequência de um risco que o ADR **já** aceitou
+     (sem WAF, sem NAT, sem chave KMS própria): `#trivy:ignore:<ID>` na linha acima do recurso,
+     com o `D-*` ou o risco aceito no mesmo comentário. Use o ID que a saída imprime — o formato
+     muda entre versões do Trivy;
+   - **levar ao ADR** — o achado revela um risco que ninguém decidiu. Pare, apresente, e só
+     suprima depois que a decisão entrar em "riscos aceitos" com entrada no histórico de revisões.
+
+   Supressão por arquivo (`.trivyignore`) vale para o diretório inteiro: só para check que não tem
+   recurso onde pendurar o comentário, e com o motivo escrito. MEDIUM e LOW não param a sub-fase:
+   rode uma vez sem `--severity` e leve a lista ao checkpoint — boa parte é custo que a fase 2 já
+   recusou (log de acesso, flow logs), e o que não for vira item de inbox.
 3. **Apresentar o plan na íntegra do que muda** — recurso a recurso, não "vai criar uns recursos".
+   Junto, a **lista de supressões do Trivy** desta sub-fase, cada uma com o risco aceito que a
+   justifica: é o que o humano está aceitando ao confirmar o `apply`.
    Junto, a **tabela Infracost × estimativa da fase 2**, linha a linha, para os recursos desta
    sub-fase. Divergência relevante vai para o checkpoint, não para a fatura. Relevante é: recurso no
    plan que não está na estimativa (ou vice-versa), ou linha com diferença acima de **20%** ou de
@@ -82,6 +103,7 @@ Toda sub-fase, sem exceção, roda este ciclo:
    - resumo do plan aplicado (recursos criados/alterados, com os identificadores que o console
      mostra — nome, ARN curto);
    - tabela Infracost × estimativa, com a data da consulta;
+   - Trivy: versão, contagem por severidade, e cada supressão com o recurso e o risco aceito;
    - smoke: o que foi observado funcionando, com o comando ou a tela;
    - decisões tomadas durante a sub-fase e divergências em relação ao ADR (com o que foi feito a
      respeito);
@@ -129,7 +151,9 @@ assumível por qualquer workflow na `main`.
 - `Dockerfile` lido da stack: multi-stage, imagem final mínima, usuário não-root, **arquitetura
   coerente com a decisão de compute** (arm64 se o ADR escolheu Graviton), porta e variáveis que o
   `main` do app realmente lê. Confira que a imagem **sobe localmente** com as variáveis de ambiente
-  que produção vai passar — é o smoke desta sub-fase;
+  que produção vai passar — é o smoke desta sub-fase. O `Dockerfile` passa pelo mesmo conferente
+  do Terraform (`trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile`), com as mesmas
+  três saídas;
 - `infra/infracost-usage.yml` com as premissas de volume da fase 1 (requisições/mês, GB de storage,
   egress, log, **horas/mês** por recurso horário). Sem ele, custo variável some do total do
   Infracost e o número fica preciso e errado.
@@ -199,10 +223,33 @@ O caminho do commit ao container rodando, mais o que permite ver se ele está ro
 duração):
 
 ```
-build do app → testes (comandos da stack) → imagem → push ECR
-   → terraform plan → [gate manual em prod] → apply → deploy do serviço → smoke
+build do app → testes (comandos da stack) → trivy config (Dockerfile) → imagem → trivy image
+   → push ECR → trivy config (infra/) → terraform plan → [gate manual em prod] → apply
+   → deploy do serviço → smoke
 ```
 
+- O `trivy config` do pipeline é o **mesmo comando** do verde de infra, com `--exit-code 1`: achado
+  HIGH/CRITICAL sem supressão quebra o job antes do plan. É o que mantém a regra depois que o chat
+  fecha — Terraform editado à mão passa pelo mesmo portão.
+- **Se o pipeline constrói imagem, ele a varre antes de publicar:**
+  ```bash
+  trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
+  trivy image  --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 <imagem>:<tag>
+  ```
+  O `trivy image` roda depois do build e **antes do push** — imagem reprovada não chega ao
+  registro. `--ignore-unfixed` porque vulnerabilidade sem correção publicada não tem ação
+  possível. Sem build de imagem (função em zip, site estático), esses dois passos não existem.
+- **O deploy pode quebrar sem ninguém ter mudado o código.** O banco de vulnerabilidades muda todo
+  dia. A saída default é atualizar a imagem base ou a dependência. Quando não dá no momento, o
+  aceite vai para o `.trivyignore` com o CVE, o motivo e **prazo** (`exp:AAAA-MM-DD`): vencido o
+  prazo, o pipeline volta a quebrar sozinho.
+- **O scanner é código de terceiro dentro do pipeline.** Ele roda em job ou etapa **sem credencial
+  da nuvem** — antes de qualquer passo que assuma o papel de deploy — e entra por versão fixada com
+  checksum conferido, ou por action fixada em SHA de commit. Nunca por tag: tag se reescreve.
+- **Imagem parada envelhece.** O pipeline só varre o que está sendo implantado; a que está em
+  produção há meses acumula CVE sem ninguém ver. Varredura no registro ou job agendado é decisão
+  da fase 2 (com preço de fonte viva) ou item de inbox — não default silencioso, nem omissão
+  silenciosa.
 - O `plan` roda em todo push ao branch de produção (e em PR, se o projeto usa PR) e é publicado
   como artefato legível; o `apply` fica atrás do gate manual.
 - Deploy do serviço só depois do `apply`, e o smoke do pipeline é o mesmo da 3.3 (URL responde).
@@ -217,7 +264,9 @@ default infinito); alarme de falha → notificação (a resolução de tensão d
 registrar) entra aqui como recurso, não como promessa.
 
 **Smoke da 3.4:** um commit vazio na `main` percorre o pipeline inteiro até o smoke verde, com o
-log do workflow mostrando o papel assumido por OIDC; um alarme de teste chega ao destino.
+log do workflow mostrando o papel assumido por OIDC; um alarme de teste chega ao destino. Os passos
+do Trivy aparecem no log **com o alvo varrido e a contagem por severidade** — portão que passa sem
+imprimir nada pode estar olhando o diretório errado.
 
 ## Checkpoint final da fase 3
 
@@ -243,6 +292,14 @@ de custo (fase 4), me diga **seguir**."
 - **Plan resumido.** "Vai criar 14 recursos" não é apresentação; a lista nomeada é.
 - **Infracost ignorado porque "bate mais ou menos".** Divergência tem três saídas nomeadas; "mais ou
   menos" não é nenhuma delas.
+- **Supressão sem endereço.** `#trivy:ignore` sem o risco aceito ao lado, ou `.trivyignore` para
+  calar o que tem recurso onde comentar. Supressão é decisão registrada, não botão de silenciar.
+- **Aceite de CVE sem prazo.** `.trivyignore` sem `exp:` é supressão permanente de um problema que
+  ia ter correção na semana seguinte.
+- **Scanner por tag, ou no job que tem a credencial.** Uma tag reescrita no repositório da
+  ferramenta passa a rodar com o papel de deploy na mão.
+- **Trivy verde lido como "está seguro".** Ele reconhece configuração insegura conhecida; permissão
+  de IAM mais larga que o necessário passa por ele e só aparece na leitura do plan.
 - **Segredo no `tfvars`, no state ou no pipeline.** Vai para o git ou para o log, e não volta.
 - **Sempre ligado por omissão.** O serviço sobe, ninguém escreve o mecanismo de desligar, e a conta
   do mês 1 é a opção C que a fase 2 descartou.

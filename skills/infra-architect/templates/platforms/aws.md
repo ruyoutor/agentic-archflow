@@ -170,10 +170,11 @@ gasto no console do provedor é configurado por chave.
 
 ## Verde de infra
 
-Três condições, **todas obrigatórias** — nenhuma é opcional por conveniência:
+Quatro condições, **todas obrigatórias** — nenhuma é opcional por conveniência:
 
 ```bash
 terraform fmt -check && terraform validate
+trivy config --severity HIGH,CRITICAL --exit-code 1 infra/   # sem achado grave em aberto
 terraform plan -out=tfplan            # apresentado ao usuário, sempre
 terraform show -json tfplan > plan.json
 infracost breakdown --path plan.json --usage-file infra/infracost-usage.yml
@@ -185,6 +186,12 @@ fica preciso e errado ao mesmo tempo. O resultado é comparado com a estimativa 
 relevante vai pro checkpoint.
 
 `infracost diff` é o formato do modo evolução: a pergunta lá é o **delta** da fatia, não o total.
+
+O `trivy config` confere configuração e segurança do HCL (porta aberta, bucket público,
+criptografia ausente, wildcard em policy). Achado HIGH/CRITICAL se corrige, ou se suprime **no
+recurso** com `#trivy:ignore:<ID>` e o risco aceito do ADR no mesmo comentário — as três saídas
+estão no ciclo da fase 3. Só o Trivy: as regras do tfsec foram incorporadas a ele, e rodar os dois
+duplica achado sem ampliar cobertura.
 
 ## Regras de `apply`
 

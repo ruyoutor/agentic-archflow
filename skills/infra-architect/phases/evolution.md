@@ -123,11 +123,17 @@ tomada no `02-topology.md` — muitas vezes a "dúvida" é só expor o que a fas
 
 Registre a calibragem no build-log — é a lição da próxima fatia.
 
-- **Verde de infra, sempre:** `fmt -check` + `validate` + `plan` na íntegra + **`infracost diff`**
-  contra o estado anterior, comparado com o delta prometido na E1. Divergência relevante (recurso
-  fora do footprint previsto, ou linha acima de 20% / US$ 1 do delta) para no checkpoint da
-  sub-fase, com as três saídas da fase 3 (corrigir o Terraform, corrigir a análise, aceitar com
-  registro).
+- **Verde de infra, sempre:** `fmt -check` + `validate` + **`trivy config`** + `plan` na íntegra +
+  **`infracost diff`** contra o estado anterior, comparado com o delta prometido na E1. Divergência
+  relevante (recurso fora do footprint previsto, ou linha acima de 20% / US$ 1 do delta) para no
+  checkpoint da sub-fase, com as três saídas da fase 3 (corrigir o Terraform, corrigir a análise,
+  aceitar com registro).
+- **Trivy na fatia:** achado HIGH/CRITICAL **que a fatia introduziu** segue as três saídas do ciclo
+  da fase 3. Achado em recurso que a fatia não tocou não se conserta aqui: vira item de inbox. Na
+  primeira fatia de um projeto que nunca rodou o Trivy, o passivo inteiro aparece de uma vez —
+  apresente a lista na E1 e decida com o usuário o que entra na fatia e o que vai para o inbox.
+  Fatia que toca o pipeline de um projeto que constrói imagem confere se ele já tem os passos de
+  varredura da 3.4 (`Dockerfile` e imagem); se não tem, é achado da E1, com a mesma decisão.
 - **`apply` por sub-fase, com confirmação nomeada.** Bootstrap e qualquer `apply` com credencial
   elevada seguem a exceção da 3.0: a skill escreve e apresenta; o humano aplica, e o build-log diz
   quem e quando.
