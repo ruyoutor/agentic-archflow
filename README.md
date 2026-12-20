@@ -88,6 +88,9 @@ demanda → feature-loop (PO):      história + aceite + mockup UX  →  CHG "pr
 Se a análise de impacto da builder revelar lacuna de produto, o card volta pro refinamento — é o
 mecanismo funcionando, não falha.
 
+O desenho completo do fluxo — uma sessão por raia, os três portões humanos e as regras de economia de
+tokens — está no **[`FLUXO.md`](./FLUXO.md)**.
+
 **Modo PO independente:** quando as ideias chegam mais rápido que o tempo, despeje-as no inbox do
 `backlog.md` e mande a `feature-loop` **triar o inbox em lote** (refino assíncrono): ela refina tudo
 com as decisões de produto como *recomendações pendentes de aprovação* (`aguardando revisão`), você
@@ -132,6 +135,7 @@ skills/
 agents/              # subagents despachados pelas fases de implementação
 docs/design/         # notas de design das próprias skills
 KICKOFF.md           # guia para arrancar um projeto novo
+FLUXO.md             # como operar o regime permanente com qualidade e economia de tokens
 ```
 
 ## Stacks
