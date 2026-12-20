@@ -16,9 +16,14 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
 1. **A história:** o `CHG-NNN` completo — JTBD, contexto de produto, critérios de aceite (incluindo
    preservação), fatia, ambiguidades **5b** (as técnicas, que são suas), **5c** (fatos do mundo
    externo já apurados no refinamento — consuma prontos, não os re-investigue), mockups se houver.
-2. **O modelo vivo:** `docs/ddd/01..03`, OpenAPI, o build-log (o que as fatias anteriores tocaram)
-   e **`05-convencoes-de-implementacao.md`, leitura obrigatória** — os padrões destilados das fatias
-   anteriores, cada um resolvendo um bug concreto. Ignorá-los recria defeito já pago.
+2. **O modelo vivo:** `docs/ddd/01..03`, OpenAPI e **`05-convencoes-de-implementacao.md`, leitura
+   obrigatória** — os padrões destilados das fatias anteriores, cada um resolvendo um bug concreto.
+   Ignorá-los recria defeito já pago.
+   - **O build-log não se lê inteiro.** Ele é a narrativa das fatias e só cresce; o que dele vale
+     para a fatia seguinte é o que foi destilado no `05`. Liste as seções (`grep -n '^## '`) e leia
+     só as das fatias que tocaram o mesmo agregado/use-case/adapter desta, mais a última — é onde
+     está a calibragem mais recente. Lição que só existe no build-log e falta no `05` é falha de
+     destilação: destile no fechamento (E3) e registre o achado.
 3. **O código na vizinhança da fatia:** o agregado/serviço/use-case/adapters afetados, e seus testes.
    Vá ao código, não só aos docs — doc atrás do código é um achado: registre como divergência/dívida,
    não silencie.

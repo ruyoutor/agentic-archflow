@@ -31,10 +31,16 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
      a imprecisão e ficam verdes juntos. Precisar o contrato transforma essa classe em erro de
      compilação na hora. Se o ajuste do contrato exceder o escopo da fatia, é demanda registrada, não
      contorno no front.
-3. **O modelo vivo de UI:** `docs/ui/03-design-system.md` (tokens, catálogo, specs), `02-ia-flows.md`,
-   build-log — e **`05-convencoes-de-implementacao.md`, leitura obrigatória**: são os padrões
-   destilados das fatias anteriores, cada um resolvendo um bug concreto. Ignorá-los recria defeito já
-   pago.
+3. **O modelo vivo de UI:** `docs/ui/03-design-system.md` (tokens, catálogo, specs), `02-ia-flows.md`
+   — e **`05-convencoes-de-implementacao.md`, leitura obrigatória**: são os padrões destilados das
+   fatias anteriores, cada um resolvendo um bug concreto. Ignorá-los recria defeito já pago.
+   - **O build-log não se lê inteiro.** Ele é a narrativa das fatias e só cresce; o que dele vale
+     para a fatia seguinte é o que foi destilado no `05`. Liste as seções (`grep -n '^## '`) e leia
+     só as das fatias que tocaram as mesmas telas/componentes desta, mais a última — é onde está a
+     calibragem mais recente. Lição que só existe no build-log e falta no `05` é falha de
+     destilação: destile no fechamento e registre o achado.
+   - **Dos specs em `docs/ui/specs/`, só os das telas que a fatia toca** e os dos componentes que
+     elas compõem — não o diretório inteiro.
 4. **O código na vizinhança:** os componentes/telas/hooks que a fatia toca, e seus testes — inclusive
    os `data-testid`/copy/roles que testes existentes assertam (é superfície contratada).
 5. **A stack:** `templates/stacks/<stack>.md` (default `vite-react-ts`).
