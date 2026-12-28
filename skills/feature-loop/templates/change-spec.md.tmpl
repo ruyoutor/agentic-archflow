@@ -71,6 +71,7 @@ histórias sequenciais no backlog e marcar qual é esta.}}
 - **Contrato** (`docs/api/openapi.yaml`): {{endpoint/campo novo ou alterado? quebra compatibilidade?}}
 - **UI** (`docs/ui/`): {{telas/componentes novos vs. editados; design system; mockup promovido a spec?}}
 - **O que NÃO muda:** {{proteção explícita do critério de preservação}}
+- **Golden temporário:** {{não, porque… | sim: saída X; promessa, risco e ponto cego (alteração feita e resultado da suíte)}}
 
 ### Trade-offs / decisões técnicas
 {{Alternativas de modelagem consideradas e o porquê da escolha — mini-ADRs no log de decisões.
@@ -90,6 +91,7 @@ Respostas às ambiguidades 5b.}}
 - **Artefatos auditados:** {{tático, ADR, design system, build-log — com entrada no histórico de revisões}}
 - **Revisões:** {{review-go/code-review rodadas (nos checkpoints da builder ou na aterrissagem); aceite independente: PASS/FAIL/CONCERN}}
 - **Commits:** {{hash + mensagem}}
+- **Golden temporário:** {{não houve | hash do commit que o contém; último verde; apagado em {{data}}}}
 - **Verificação ao vivo:** {{o que foi observado funcionando}}
 
 ## 9. Footprint (preenchido na aterrissagem — habilita remoção futura)

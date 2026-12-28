@@ -8,7 +8,7 @@ considerar e decidir?** — e só então constrói, cirurgicamente, dentro da fa
 As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do modo:
 - **Editar, não reescrever.** Reescrita de arquivo existente só quando uma edição não resolve — e dito explicitamente.
 - **Escopo = a fatia.** O agregado/use-case/adapter que ela toca. Refatoração fora da fatia é demanda nova no backlog, não carona.
-- **Sem commit de entrega.** A entrega é o diff + artefatos evoluídos + relatório; quem aterrissa (aceite independente + commit) é a `feature-loop`. **Exceção nomeada:** o **commit de congelamento dos contratos** (tático revisado + `contracts.go`), antes do despacho dos agents — artefato de contrato, nunca código.
+- **Sem commit de entrega.** A entrega é o diff + artefatos evoluídos + relatório; quem aterrissa (aceite independente + commit) é a `feature-loop`. **Exceção nomeada:** o **commit de congelamento dos contratos** (tático revisado + `contracts.go`), antes do despacho dos agents — artefato de contrato, nunca código. **Segunda exceção:** o commit do **golden temporário**, quando a E1 concluir que ele é necessário — só arquivo de teste e `testdata/`.
 - **Suíte inteira, sempre.** Preservação é critério de aceite; a suíte completa é o detector.
 
 ## E0 — Ler tudo antes de opinar
@@ -46,6 +46,16 @@ já responde — dúvida que parecia difícil no abstrato muitas vezes já está
      sem data nenhuma é achado: date-a agora.
    - **Contrato:** endpoint/campo novo ou alterado — **aditivo ou breaking**.
    - **E explicitamente o que NÃO muda** — a proteção do critério de preservação.
+   - **Precisa de golden temporário?** Para cada saída X que o card promete não mudar, responda na
+     seção 6, **inclusive quando a resposta for "não"**. Só é necessário com três "sim":
+     1. **Promessa:** a saída X está num critério de preservação?
+     2. **Risco:** a fatia edita código que participa da geração de X?
+     3. **Ponto cego:** alterando X de propósito, a suíte atual continua verde? Responda **rodando**,
+        num `git worktree` descartável, e registre a alteração feita e o resultado. Teste vermelho =
+        a proteção já existe, não crie outra.
+
+     X precisa ser determinística (fixe relógio, ids e ordem; resposta de LLM real não serve). Saída
+     pequena se protege com asserção comum. Saída que a fatia deve mudar não entra.
 
 2. **Quais trade-offs decidir** — deliberação como sparring partner: pra cada decisão genuína
    (alternativas de modelagem, versionar vs. substituir comportamento, migração), **traga opções,
@@ -53,7 +63,7 @@ já responde — dúvida que parecia difícil no abstrato muitas vezes já está
    decisões do CHG (mini-ADR: pergunta → opções pesadas → decisão → porquê). Ambiguidades 5b todas
    endereçadas; a que sobrar sem decisão **bloqueia** a construção.
 
-3. **Plano de build (seção 7):** calibragem (ver E2), ordem, e o **footprint previsto** — o que a
+3. **Plano de build (seção 7):** calibragem (ver E2), ordem (com gerar e apagar o golden temporário, se houver), e o **footprint previsto** — o que a
    fatia vai adicionar/tocar, pra aterrissagem só confirmar.
 
 4. **CHECKPOINT DURO — apresente e PARE.** Status do CHG → `em análise de impacto`, checkpoint
@@ -80,6 +90,14 @@ mora aqui (dentro de quem constrói), não no PO:
 
 Registre a calibragem escolhida no build-log — é a lição da próxima fatia.
 
+- **Golden temporário (se a E1 pediu): primeiro passo, antes de qualquer código de produção.**
+  - Gere-o **com o código antigo**, nos menores casos que cobrem o risco, em
+    `testdata/tmp-chg-NNN/`, lido por um teste em arquivo próprio, `tmp_chg_NNN_test.go` (ou o
+    equivalente da stack).
+  - Commit próprio, antes da construção: `test: golden temporário da preservação (CHG-NNN)`, com a
+    confirmação do usuário. O hash vai para o CHG.
+  - Ficou vermelho durante a construção? É preservação violada: conserte a causa. **Nunca regrave.**
+    Se X precisa mudar, volte ao checkpoint.
 - **Agents em modo edição:** passe caminhos dos arquivos **existentes** a modificar (não stubs a
   sobrescrever), a spec revisada (tático já atualizado ou a seção 6 do CHG) e a instrução explícita
   de preservar o que está fora da fatia. Testes ∥ código continuam cegos entre si, convergindo pelos
@@ -130,9 +148,16 @@ O modelo vivo é atualizado **por quem construiu**, agora — não "depois", nã
      inbox** em `docs/changes/`, não linha de build-log — ninguém tria pelo build-log. Gatilho: escreveu
      "pendência", "dívida", "não tocado nesta fatia"? É item de inbox.
 
-5. **Relatório de entrega** (no chat + apontado no CHG): diff resumido, footprint **real** vs.
+5. **Apagar o golden temporário (se houver).** Com a suíte inteira verde e as correções de revisão
+   feitas, apague `testdata/tmp-chg-NNN/` e o teste que o lê, rode a suíte de novo e registre no CHG o
+   hash do commit onde ele está e o último resultado verde. Ele prova uma transição; depois dela só
+   quebra em mudança legítima. Saída que mereça vigília permanente vira golden comum **por decisão do
+   usuário**, com nome do comportamento e não da CHG. Retorno da aterrissagem que mexa na geração de X
+   restaura o golden desse commit, confere e apaga de novo.
+
+6. **Relatório de entrega** (no chat + apontado no CHG): diff resumido, footprint **real** vs.
    previsto, resultados da suíte, revisões rodadas e achados. Status do CHG → `construída`.
-6. **PARE. Sem commit de entrega.** Aterrissagem (aceite independente, auditoria, commit) é da
+7. **PARE. Sem commit de entrega.** Aterrissagem (aceite independente, auditoria, commit) é da
    `feature-loop`, com o usuário como autoridade de merge.
 
 ## Regras

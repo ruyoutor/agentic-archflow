@@ -28,10 +28,20 @@ verifica e comita — **não conserta código**: lacuna encontrada aqui volta pr
    uma exceção nomeada: pode commitar o **spec/contratos** antes de despachar os agents (é o
    congelamento do contrato de convergência, e o hash é o registro da versão). Rode
    `git log --oneline <base>..HEAD` e `git show --stat` em cada commit pré-existente da fatia:
-   - só podem tocar **artefato** (`docs/`) — **código de produção num commit de congelamento é
+   - só podem tocar **artefato** (`docs/`), salvo o commit do **golden temporário** (passo 2c), que só
+     toca teste e `testdata/tmp-chg-NNN/` — **código de produção num commit de congelamento é
      violação da separação de deveres**, e a fatia volta pra builder;
    - o par "congela spec" → "correções expostas pela construção" é o histórico esperado, e o segundo
      commit é leitura útil: é o que a construção ensinou ao spec.
+
+2c. **Conferir o golden temporário.** A builder responde na seção 6 se a preservação precisava de um
+   (critério em `ddd-architect/phases/evolution.md`, E1). Só para fatia que passou pela `ddd-architect`:
+   - resposta ausente → volta pra builder;
+   - **sobrou golden na árvore** → volta pra builder apagar. Tem de sair vazio (busca no disco, porque
+     a remoção ainda não foi commitada e `git ls-files` listaria o arquivo apagado):
+     `find . -iname '*tmp[-_]chg[-_]*' -not -path '*/node_modules/*' -not -path './.git/*'`;
+   - se existiu, o CHG traz o hash do commit dele. Passe o hash ao verificador de aceite (passo 5), que
+     pode lê-lo com `git show`. Merge com squash descarta esse commit: use merge commit ou fast-forward.
 
 3. **Registrar o footprint (seção 9 do CHG).** Consolide, do relatório da builder + do diff **da fatia
    inteira** (`git diff <base>...HEAD` mais o working tree — não só `git diff`, que perderia o que já
