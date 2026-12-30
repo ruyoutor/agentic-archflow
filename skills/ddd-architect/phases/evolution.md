@@ -112,6 +112,19 @@ Registre a calibragem escolhida no build-log — é a lição da próxima fatia.
   novo comportamento aprovado, a mudança do teste é decisão explícita, registrada.
 - **Verde total:** `go build/vet/test ./...` (ou equivalente) na suíte **inteira**. Teste antigo
   vermelho é sinal de preservação violada — conserte a causa ou volte ao checkpoint.
+- **Enxugar os testes novos — depois do verde, antes da E3.** Cada caso novo responde: *que defeito só
+  ele pega?* Sem resposta, sai ou se junta a outro. Os cortes comuns:
+  - a mesma regra provada em duas camadas: fica na que mostra o comportamento; na outra, só o que
+    aquela não alcança;
+  - tabela de entradas que caem no mesmo ramo do código: fica uma por ramo;
+  - repetição "nas duas variantes" quando o código não ramifica por variante naquele ponto;
+  - reprodução do bug igual a um caso novo: fica um dos dois.
+
+  Na dúvida, prove: plante o defeito numa **cópia descartável**, nunca na árvore, e veja quem falha. Se
+  só um caso o pega, ele fica. **Não** saem: a prova de cada critério de aceite, valor de fronteira e
+  teste que já existia antes da fatia (esse só muda por decisão registrada). O build-log registra os
+  casos antes e depois do corte e as linhas de teste e de produção adicionadas. A proporção é sinal
+  para olhar de novo, não meta.
 - **Revisões de checkpoint** (protocolo da skill): `review-go` e `code-review` quando aplicável.
 
 ## E3 — Evoluir os artefatos + relatório de entrega

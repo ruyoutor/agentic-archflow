@@ -56,7 +56,9 @@ As fases greenfield (1–4) não rodam aqui; são o repertório. Contratos do mo
    `ux-mockup-designer` já traz estados, copy, proveniência e superfície testável **sugerida** — a
    promoção valida contra o contrato, decide reuso vs. componente novo, e **pina** props, hooks,
    `data-testid`/roles/copy. Spec novo em `docs/ui/specs/`, ou edição do spec existente quando a
-   fatia altera componente que já tem um.
+   fatia altera componente que já tem um. Ao listar o que a suíte precisa provar, escreva **um defeito
+   por linha**, e peça "nas duas variantes" só onde o código ramifica por variante: o agent de teste
+   cumpre a lista inteira.
 3. **O que precisa mudar** — escrito na seção 6 do CHG (parte de UI):
    - Telas/componentes: **novos** vs. **editados** (e o que a edição preserva — estados e superfície
      testável que continuam valendo).
@@ -104,6 +106,19 @@ Registre a calibragem no build-log — é a lição da próxima fatia.
   MCP nos estados que a fatia tocou (seção do arquivo de stack). Teste antigo vermelho é sinal de preservação violada;
   teste vs. código do corte divergindo é spec ambíguo — conserte a **causa**, nunca afrouxe o teste.
   Mudar asserção de teste existente é decisão explícita, registrada.
+- **Enxugar os testes novos — depois do verde, antes da E3.** Cada caso novo responde: *que defeito só
+  ele pega?* Sem resposta, sai ou se junta a outro. Os cortes comuns:
+  - a mesma regra provada em duas camadas: fica na que mostra o comportamento; na outra, só o que
+    aquela não alcança;
+  - tabela de entradas que caem no mesmo ramo do código: fica uma por ramo;
+  - repetição "nas duas variantes" quando o código não ramifica por variante naquele ponto;
+  - reprodução do bug igual a um caso novo: fica um dos dois.
+
+  Na dúvida, prove: plante o defeito numa **cópia descartável**, nunca na árvore, e veja quem falha. Se
+  só um caso o pega, ele fica. **Não** saem: a prova de cada critério de aceite, valor de fronteira e
+  teste que já existia antes da fatia (esse só muda por decisão registrada). O build-log registra os
+  casos antes e depois do corte e as linhas de teste e de produção adicionadas. A proporção é sinal
+  para olhar de novo, não meta.
 - **Proveniência:** cada elemento novo rastreia a um campo do contrato; nada renderiza sem fonte.
 
 ## E3 — Evoluir os artefatos + relatório de entrega

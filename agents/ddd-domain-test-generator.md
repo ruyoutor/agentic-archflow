@@ -47,6 +47,15 @@ Para outras stacks, leia o arquivo de stack passado pelo orquestrador.
 | Métodos baseados em tempo | Antes do limite, exatamente no limite, depois |
 | Domain services | Cada regra cross-aggregate em isolamento (recusa por motivo X com listas mínimas) |
 
+## Um caso por defeito (o teto da cobertura)
+
+As tabelas acima são o mínimo. O teto é este: **cada caso pega um defeito que nenhum outro pega.**
+
+- Entradas que caem no mesmo ramo valem um caso, não uma tabela. Valor de fronteira é ramo próprio.
+- Repita por variante só quando o contrato diz que o comportamento muda com ela.
+- Regra já provada no value object não se repete em cada agregado que o usa.
+- Se o contrato pedir provas redundantes, escreva uma e relate as outras em "Ambiguidades".
+
 ## Restrições rígidas
 
 - ❌ NÃO modificar qualquer arquivo `.go` que não termine em `_test.go`

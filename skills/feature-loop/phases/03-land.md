@@ -55,6 +55,11 @@ verifica e comita — **não conserta código**: lacuna encontrada aqui volta pr
    `code-review` agora. Achados que exigem mudança de código **voltam pra builder** (retrabalho na
    fase E2 dela); achados aceitos-como-estão ficam documentados com justificativa no CHG.
 
+4b. **Conferir o enxugamento dos testes.** O build-log da fatia traz os casos antes e depois do corte e as
+   linhas de teste e de produção adicionadas (regra na E2 do modo evolução de cada builder). Ausente, ou
+   com repetição evidente nos casos novos → volta pra builder. Corte nunca remove prova de critério de
+   aceite.
+
 5. **Aceite independente (separação de deveres).** Despache o agent **`feature-loop-acceptance-verifier`**
    — contexto fresco, cego ao raciocínio do build, **read-only**. Passe o caminho do `CHG-NNN` e os
    arquivos tocados; ele valida cada critério de aceite (seção 3), incluindo **preservação**, com

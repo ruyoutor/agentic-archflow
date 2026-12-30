@@ -95,6 +95,16 @@ pega campo inventado ou de tipo errado; a regra 3 pega o `null` que o tipo não 
 | Formulário | Schema (safeParse) válido/ inválido por campo; submit inválido → mensagens de validação; (opcional) submit válido chama o `mutate` mockado. |
 | Lógica pura (format, conversão, sinal) | Teste unitário direto — é onde bug de dinheiro/percentual se esconde. |
 
+## Um caso por defeito (o teto da cobertura)
+
+As tabelas acima são o mínimo. O teto é este: **cada caso pega um defeito que nenhum outro pega.**
+
+- Entradas que caem no mesmo ramo valem um caso, não uma tabela. Valor de fronteira é ramo próprio.
+- Repita por variante só quando o contrato diz que o comportamento muda com ela.
+- O que o teste da página já prova com o módulo real não se repete no teste do módulo; lá fica só o que
+  a página não alcança.
+- Se o contrato pedir provas redundantes, escreva uma e relate as outras em "Ambiguidades".
+
 ## Restrições rígidas
 
 - ❌ NÃO modificar qualquer arquivo que não termine em `.test.ts`/`.test.tsx` (nem o componente, nem `api.ts`, nem specs).

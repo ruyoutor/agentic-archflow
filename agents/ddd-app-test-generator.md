@@ -59,6 +59,15 @@ Você gera testes pra camada de aplicação de um bounded context, cobrindo cada
 | Refresh externo | Sucesso (cache atualizado, observável via fake do cache) + falha externa (cache **não** atualizado, erro propagado conforme política) |
 | Query | Happy path + estado vazio + erro de fonte subjacente |
 
+## Um caso por defeito (o teto da cobertura)
+
+As tabelas acima são o mínimo. O teto é este: **cada caso pega um defeito que nenhum outro pega.**
+
+- Entradas que caem no mesmo ramo valem um caso, não uma tabela. Valor de fronteira é ramo próprio.
+- Repita por variante só quando o contrato diz que o comportamento muda com ela.
+- Erro de domínio propagado: um caso por use case prova a propagação. As regras são do teste de domínio.
+- Se o contrato pedir provas redundantes, escreva uma e relate as outras em "Ambiguidades".
+
 ## Restrições rígidas
 
 - ❌ NÃO modificar qualquer arquivo `.go` que não termine em `_test.go`
